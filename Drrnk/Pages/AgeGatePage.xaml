@@ -23,12 +23,12 @@
 
             <!-- Question -->
             <VerticalStackLayout x:Name="QuestionPanel" Spacing="22">
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="20,16">
+                <Border Style="{StaticResource DarkCard}" Padding="20,16">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="This game is for adults aged 18 or older." FontFamily="sans-serif" FontAttributes="Bold"
-                               FontSize="17" TextColor="#2B2B2B" HorizontalTextAlignment="Center" />
+                               FontSize="17" TextColor="White" HorizontalTextAlignment="Center" />
                         <Label Text="Drinking is always optional. Quests never require alcohol. Please play responsibly."
-                               FontSize="15" TextColor="#5A4A3C" HorizontalTextAlignment="Center" />
+                               FontSize="15" TextColor="#D8CFC7" HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -51,9 +51,9 @@
 
             <!-- Under 18: no way forward, only closing the app -->
             <VerticalStackLayout x:Name="UnderagePanel" Spacing="22" IsVisible="False">
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="20,16">
+                <Border Style="{StaticResource DarkCard}" Padding="20,16">
                     <Label Text="Sorry, Drrnk is only for adults." FontFamily="sans-serif" FontAttributes="Bold"
-                           FontSize="17" TextColor="#2B2B2B" HorizontalTextAlignment="Center" />
+                           FontSize="17" TextColor="White" HorizontalTextAlignment="Center" />
                 </Border>
                 <Border BackgroundColor="#D93A48" StrokeThickness="0" StrokeShape="RoundRectangle 24"
                         HeightRequest="52" WidthRequest="200" HorizontalOptions="Center">

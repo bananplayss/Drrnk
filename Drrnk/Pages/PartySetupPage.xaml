@@ -90,48 +90,50 @@
                 </VerticalStackLayout>
                 </Grid>
 
-                <!-- Use custom quests: locked on with the Custom preset, off by default with the others -->
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="8,2">
-                    <HorizontalStackLayout Spacing="4">
-                        <CheckBox x:Name="UseCustomCheck" Color="#F28C28" VerticalOptions="Center" />
-                        <Label x:Name="UseCustomLabel" Text="Use custom quests" FontFamily="sans-serif" FontAttributes="Bold"
-                               FontSize="16" TextColor="#2B2B2B" VerticalOptions="Center">
-                            <Label.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnUseCustomLabelTapped" />
-                            </Label.GestureRecognizers>
-                        </Label>
-                    </HorizontalStackLayout>
-                </Border>
-
-                <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
-                    <!-- Edit tile (161x160): the host's custom quests -->
-                    <Image Source="tile_edit.png" WidthRequest="150" HeightRequest="149">
-                        <Image.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnEditTapped" />
-                        </Image.GestureRecognizers>
-                    </Image>
-                    <!-- Setting tile (161x160): quest interval and "let others customize" -->
-                    <Image Source="tile_setting.png" WidthRequest="150" HeightRequest="149">
-                        <Image.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnSettingTapped" />
-                        </Image.GestureRecognizers>
-                    </Image>
-                </HorizontalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Fixed footer: Start Party (390x91) and Back (161x59) -->
-        <VerticalStackLayout Grid.Row="1" Spacing="12" Padding="0,12,0,32" HorizontalOptions="Center">
-            <Image Source="btn_start_party.png" WidthRequest="340" HeightRequest="79">
+        <!-- Fixed footer, always visible: custom quests switch, Edit / Setting tiles, Start Party (390x91) -->
+        <VerticalStackLayout Grid.Row="1" Spacing="8" Padding="20,6,20,24">
+            <!-- Use custom quests: locked on with the Custom preset, off by default with the others -->
+            <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
+                <CheckBox x:Name="UseCustomCheck" Color="#F28C28" VerticalOptions="Center" />
+                <Label x:Name="UseCustomLabel" Text="Use custom quests" FontFamily="sans-serif" FontAttributes="Bold"
+                       FontSize="16" TextColor="#2B2B2B" VerticalOptions="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnUseCustomLabelTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+
+            <HorizontalStackLayout Spacing="16" HorizontalOptions="Center">
+                <!-- Edit tile (161x160): the host's custom quests -->
+                <Image Source="tile_edit.png" WidthRequest="104" HeightRequest="103">
+                    <Image.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnEditTapped" />
+                    </Image.GestureRecognizers>
+                </Image>
+                <!-- Setting tile (161x160): quest interval and quest suggestions -->
+                <Image Source="tile_setting.png" WidthRequest="104" HeightRequest="103">
+                    <Image.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSettingTapped" />
+                    </Image.GestureRecognizers>
+                </Image>
+            </HorizontalStackLayout>
+
+            <Image Source="btn_start_party.png" WidthRequest="340" HeightRequest="79" HorizontalOptions="Center">
                 <Image.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnStartPartyTapped" />
                 </Image.GestureRecognizers>
             </Image>
-            <Image Source="btn_back.png" WidthRequest="130" HeightRequest="48" HorizontalOptions="Center">
-                <Image.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnBackTapped" />
-                </Image.GestureRecognizers>
-            </Image>
         </VerticalStackLayout>
+
+        <!-- Back: small ← in the top-left corner -->
+        <Border Style="{StaticResource BackArrow}">
+            <Label Style="{StaticResource BackArrowText}" />
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Border.GestureRecognizers>
+        </Border>
     </Grid>
 </ContentPage>

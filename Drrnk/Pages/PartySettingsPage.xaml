@@ -10,7 +10,7 @@
 
     <ContentPage.Resources>
         <Style x:Key="IntervalBox" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="BackgroundColor" Value="#474747" />
             <Setter Property="StrokeShape" Value="RoundRectangle 12" />
             <Setter Property="StrokeThickness" Value="3" />
             <Setter Property="Stroke" Value="Transparent" />
@@ -20,7 +20,7 @@
             <Setter Property="FontFamily" Value="sans-serif" />
             <Setter Property="FontAttributes" Value="Bold" />
             <Setter Property="FontSize" Value="16" />
-            <Setter Property="TextColor" Value="#2B2B2B" />
+            <Setter Property="TextColor" Value="White" />
             <Setter Property="HorizontalOptions" Value="Center" />
             <Setter Property="VerticalOptions" Value="Center" />
         </Style>
@@ -40,9 +40,9 @@
                 </Label>
 
                 <!-- Quest interval -->
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="16,14">
+                <Border Style="{StaticResource DarkCard}" Padding="16,14">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Quest interval" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                        <Label Text="Quest interval" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White" />
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                             <Border x:Name="LowBox" Style="{StaticResource IntervalBox}">
                                 <Label Text="Low" Style="{StaticResource IntervalText}" />
@@ -63,16 +63,16 @@
                                 </Border.GestureRecognizers>
                             </Border>
                         </Grid>
-                        <Label x:Name="IntervalHint" FontSize="14" TextColor="#6B5444" />
+                        <Label x:Name="IntervalHint" FontSize="14" TextColor="#D8CFC7" />
                     </VerticalStackLayout>
                 </Border>
 
                 <!-- Quest suggestions -->
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="16,14">
+                <Border Style="{StaticResource DarkCard}" Padding="16,14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <VerticalStackLayout Spacing="4" VerticalOptions="Center">
-                            <Label Text="Allow quest suggestions" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
-                            <Label Text="Players can send you quest ideas from the lobby." FontSize="14" TextColor="#6B5444" />
+                            <Label Text="Allow quest suggestions" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White" />
+                            <Label Text="Players can send you quest ideas from the lobby." FontSize="14" TextColor="#D8CFC7" />
                         </VerticalStackLayout>
                         <Switch Grid.Column="1" x:Name="SuggestionsSwitch" OnColor="#7FE3A9"
                                 VerticalOptions="Center" Toggled="OnSuggestionsToggled" />
@@ -90,12 +90,12 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Back (161x59) to Party setup; changes apply immediately -->
-        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
-               Margin="0,8,0,28" HorizontalOptions="Center">
-            <Image.GestureRecognizers>
+        <!-- Back: small ← in the top-left corner (to Party setup; changes apply immediately) -->
+        <Border Style="{StaticResource BackArrow}">
+            <Label Style="{StaticResource BackArrowText}" />
+            <Border.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnBackTapped" />
-            </Image.GestureRecognizers>
-        </Image>
+            </Border.GestureRecognizers>
+        </Border>
     </Grid>
 </ContentPage>

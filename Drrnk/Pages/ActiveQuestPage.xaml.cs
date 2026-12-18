@@ -28,7 +28,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		QuestLabel.Text = SampleQuestAfterSkip;
 		SkipLabel.Text = "No skips left";
 		SkipLabel.TextDecorations = TextDecorations.None;
-		SkipLabel.TextColor = Color.FromArgb("#9A8A7C");
+		SkipLabel.TextColor = Color.FromArgb("#8A8A8A");
 		SkipLabel.GestureRecognizers.Clear();
 	}
 

@@ -9,6 +9,47 @@
                 <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Drrnk's dark see-through card, used instead of white boxes on every screen -->
+            <Style x:Key="DarkCard" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="#CC2F2F2F" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+                <Setter Property="Padding" Value="16,12" />
+            </Style>
+            <!-- Popups (sheets over a dimmed screen): the same dark look, less see-through -->
+            <Style x:Key="DarkSheet" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="#F22F2F2F" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            </Style>
+            <!-- Input area inside a dark card or sheet -->
+            <Style x:Key="DarkInput" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="#474747" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+                <Setter Property="Padding" Value="12,4" />
+            </Style>
+            <!-- Small round ← back button in the top-left corner (replaces the big Back pill) -->
+            <Style x:Key="BackArrow" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="#CC2F2F2F" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 22" />
+                <Setter Property="WidthRequest" Value="44" />
+                <Setter Property="HeightRequest" Value="44" />
+                <Setter Property="HorizontalOptions" Value="Start" />
+                <Setter Property="VerticalOptions" Value="Start" />
+                <Setter Property="Margin" Value="14,14,0,0" />
+            </Style>
+            <Style x:Key="BackArrowText" TargetType="Label">
+                <Setter Property="Text" Value="←" />
+                <Setter Property="FontSize" Value="24" />
+                <Setter Property="FontAttributes" Value="Bold" />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="HorizontalOptions" Value="Center" />
+                <Setter Property="VerticalOptions" Value="Center" />
+                <Setter Property="Margin" Value="0,0,0,3" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

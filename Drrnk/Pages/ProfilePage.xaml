@@ -30,7 +30,7 @@
                             <EllipseGeometry Center="70,70" RadiusX="70" RadiusY="70" />
                         </Image.Clip>
                     </Image>
-                    <!-- Camera badge (camera only, no gallery) -->
+                    <!-- Camera badge (camera only, no gallery): tapping the picture takes or retakes the photo -->
                     <Image Source="btn_camera.png" WidthRequest="44" HeightRequest="44"
                            HorizontalOptions="End" VerticalOptions="End" />
                     <!-- Remove photo -->
@@ -46,12 +46,6 @@
                     </Grid.GestureRecognizers>
                 </Grid>
 
-                <Label x:Name="TakePhotoLabel" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15"
-                       TextColor="#D93A48" TextDecorations="Underline" HorizontalOptions="Center" Padding="12,4" Margin="0,-8,0,0">
-                    <Label.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="OnTakePhotoTapped" />
-                    </Label.GestureRecognizers>
-                </Label>
 
                 <!-- Name: the white pill from the Join screen (406x81) with a real text field -->
                 <VerticalStackLayout Spacing="6">
@@ -80,12 +74,12 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Back (161x59): leaves without saving -->
-        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
-               Margin="0,8,0,28" HorizontalOptions="Center">
-            <Image.GestureRecognizers>
+        <!-- Back: small ← in the top-left corner (leaves without saving) -->
+        <Border Style="{StaticResource BackArrow}">
+            <Label Style="{StaticResource BackArrowText}" />
+            <Border.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnBackTapped" />
-            </Image.GestureRecognizers>
-        </Image>
+            </Border.GestureRecognizers>
+        </Border>
     </Grid>
 </ContentPage>

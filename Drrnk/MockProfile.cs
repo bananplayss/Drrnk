@@ -17,6 +17,12 @@ public static class MockProfile
 	// The player confirmed being 18 or older (in memory only for the mockup).
 	public static bool AgeConfirmed { get; set; }
 
+	// How many parties this player has taken part in. Goes up when a party they are in starts.
+	// Stored on the phone in the prototype (Preferences), like the name.
+	public static int Parties { get; set; }
+
+	public static string PartiesText(int count) => count == 1 ? "1 party" : $"{count} parties";
+
 	// Counts what the user sees as characters, so an emoji counts as one.
 	public static int VisibleLength(string text) => new StringInfo(text).LengthInTextElements;
 

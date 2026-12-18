@@ -5,6 +5,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:Drrnk.Pages"
+    xmlns:local="clr-namespace:Drrnk"
     x:DataType="pages:LobbyPage"
     Shell.NavBarIsVisible="False"
     BackgroundColor="#E7CDB2">
@@ -27,10 +28,22 @@
             <Label x:Name="CopiedLabel" Text="Code copied" FontSize="13" TextColor="#5A4A3C"
                    HorizontalOptions="Center" Opacity="0" Margin="0,-14,0,0" />
 
-            <Label Text="Players:" FontFamily="sans-serif" FontAttributes="Bold" FontSize="20" TextColor="#2B2B2B" />
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Players:" FontFamily="sans-serif" FontAttributes="Bold" FontSize="20" TextColor="#2B2B2B"
+                       VerticalOptions="Center" />
+                <!-- Host only, when Party settings allow suggestions: review the players' quest ideas -->
+                <Border Grid.Column="1" x:Name="SuggestionsButton" IsVisible="False" Style="{StaticResource DarkCard}"
+                        StrokeShape="RoundRectangle 18" Padding="14,8">
+                    <Label x:Name="SuggestionsButtonLabel" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14"
+                           TextColor="White" />
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSuggestionsTapped" />
+                    </Border.GestureRecognizers>
+                </Border>
+            </Grid>
         </VerticalStackLayout>
 
-        <!-- Player list: rows built in XAML; stats instead of points -->
+        <!-- Player list: name, icons (gear = host; crown / book / dice = packs) and how many parties they have played -->
         <ScrollView Grid.Row="1" Padding="16,0">
           <VerticalStackLayout Spacing="8">
             <!-- Your own row: tap to edit your name and photo; changes show live in the party -->
@@ -47,8 +60,13 @@
                         </Image>
                     </Grid>
                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label x:Name="SelfName" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White" />
-                        <Label Text="0 photos · 0 quests" FontSize="13" TextColor="#B5B5B5" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Label x:Name="SelfName" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White"
+                                   VerticalOptions="Center" />
+                            <Image x:Name="SelfHostIcon" Source="icon_pack_gear.png" WidthRequest="18" HeightRequest="18"
+                                   IsVisible="False" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label x:Name="SelfParties" FontSize="13" TextColor="#B5B5B5" />
                     </VerticalStackLayout>
                     <Label Grid.Column="2" Text="✎" FontSize="22" TextColor="White" VerticalOptions="Center" />
                 </Grid>
@@ -68,8 +86,19 @@
                                     </Image.Clip>
                                 </Image>
                                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding Name}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White" />
-                                    <Label Text="{Binding Stats}" FontSize="13" TextColor="#B5B5B5" />
+                                    <HorizontalStackLayout Spacing="6">
+                                        <Label Text="{Binding Name}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16"
+                                               TextColor="White" VerticalOptions="Center" />
+                                        <Image Source="icon_pack_gear.png" IsVisible="{Binding IsHost}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                        <Image Source="icon_pack_dice.png" IsVisible="{Binding AllIn}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                        <Image Source="icon_pack_crown.png" IsVisible="{Binding ShowVip}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                        <Image Source="icon_pack_log.png" IsVisible="{Binding ShowLog}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding PartiesText}" FontSize="13" TextColor="#B5B5B5" />
                                 </VerticalStackLayout>
                                 <Ellipse Grid.Column="2" Fill="#22DD44" WidthRequest="10" HeightRequest="10" VerticalOptions="Center" />
                             </Grid>
@@ -120,7 +149,7 @@
             <Grid.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnCloseSuggestTapped" />
             </Grid.GestureRecognizers>
-            <Border BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+            <Border Style="{StaticResource DarkSheet}"
                     Padding="20,18" Margin="24" VerticalOptions="Center">
                 <!-- Swallow taps inside the sheet so they don't close it -->
                 <Border.GestureRecognizers>
@@ -128,11 +157,11 @@
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Suggest a quest" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22"
-                           TextColor="#2B2B2B" HorizontalOptions="Center" />
-                    <Label Text="Only the host sees it and decides if it's used." FontSize="13" TextColor="#6B5444"
+                           TextColor="White" HorizontalOptions="Center" />
+                    <Label Text="Only the host sees it and decides if it's used." FontSize="13" TextColor="#D8CFC7"
                            HorizontalOptions="Center" />
-                    <Border BackgroundColor="#F3ECE6" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,4">
-                        <Editor x:Name="SuggestEditor" Placeholder="Write a quest…" PlaceholderColor="#8A7A6C" TextColor="#2B2B2B"
+                    <Border Style="{StaticResource DarkInput}">
+                        <Editor x:Name="SuggestEditor" Placeholder="Write a quest…" PlaceholderColor="#A89A8E" TextColor="White"
                                 FontSize="16" AutoSize="TextChanges" MaxLength="240" BackgroundColor="Transparent"
                                 TextChanged="OnSuggestTextChanged" />
                     </Border>
@@ -144,10 +173,74 @@
                             <TapGestureRecognizer Tapped="OnSendSuggestionTapped" />
                         </Border.GestureRecognizers>
                     </Border>
-                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#D93A48"
+                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#FF8A94"
                            HorizontalOptions="Center" Padding="16,6">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnCloseSuggestTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- Host only: suggestions sent from the lobby. ✓ saves the quest to the host's custom quests (used only if "Use custom quests" is on). -->
+        <Grid x:Name="SuggestionsOverlay" Grid.RowSpan="3" IsVisible="False" BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCloseSuggestionsTapped" />
+            </Grid.GestureRecognizers>
+            <Border Style="{StaticResource DarkSheet}" Padding="20,18" Margin="24" VerticalOptions="Center">
+                <!-- Swallow taps inside the sheet so they don't close it -->
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Quest suggestions" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22"
+                           TextColor="White" HorizontalOptions="Center" />
+                    <Label Text="Accepted quests are saved to your custom quests. They're used when custom quests are on."
+                           FontSize="13" TextColor="#D8CFC7" HorizontalTextAlignment="Center" />
+                    <Label x:Name="NoSuggestionsLabel" Text="No suggestions yet." FontSize="15" TextColor="#D8CFC7"
+                           HorizontalOptions="Center" Margin="0,8" />
+                    <Label x:Name="SuggestionsError" IsVisible="False" FontSize="14" TextColor="#FF8A94" HorizontalOptions="Center" />
+                    <ScrollView MaximumHeightRequest="360">
+                        <VerticalStackLayout x:Name="SuggestionList" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:QuestSuggestion">
+                                    <Border Style="{StaticResource DarkInput}" Padding="12,10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                            <Grid WidthRequest="40" HeightRequest="40" VerticalOptions="Start">
+                                                <Ellipse Fill="#B38A6A" />
+                                                <Label Text="{Binding Initial}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16"
+                                                       TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                                                <Image Source="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Aspect="AspectFill">
+                                                    <Image.Clip>
+                                                        <EllipseGeometry Center="20,20" RadiusX="20" RadiusY="20" />
+                                                    </Image.Clip>
+                                                </Image>
+                                            </Grid>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                <Label Text="{Binding Player}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14" TextColor="White" />
+                                                <Label Text="{Binding Text}" FontSize="14" TextColor="#E0E0E0" />
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="2" Text="✓" FontSize="24" TextColor="#7FE3A9" VerticalOptions="Center" Padding="6">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnAcceptTapped" CommandParameter="{Binding .}" />
+                                                </Label.GestureRecognizers>
+                                            </Label>
+                                            <Label Grid.Column="3" Text="✕" FontSize="22" TextColor="#FF8A94" VerticalOptions="Center" Padding="6">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnDeclineTapped" CommandParameter="{Binding .}" />
+                                                </Label.GestureRecognizers>
+                                            </Label>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#FF8A94"
+                           HorizontalOptions="Center" Padding="16,6">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCloseSuggestionsTapped" />
                         </Label.GestureRecognizers>
                     </Label>
                 </VerticalStackLayout>

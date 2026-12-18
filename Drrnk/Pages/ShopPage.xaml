@@ -41,13 +41,13 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <!-- Back (161x59) returns to Home -->
-        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
-               Margin="0,8,0,28" HorizontalOptions="Center">
-            <Image.GestureRecognizers>
+        <!-- Back: small ← in the top-left corner (returns to Home) -->
+        <Border Style="{StaticResource BackArrow}">
+            <Label Style="{StaticResource BackArrowText}" />
+            <Border.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnBackTapped" />
-            </Image.GestureRecognizers>
-        </Image>
+            </Border.GestureRecognizers>
+        </Border>
 
         <!-- Pack details sheet: tap outside or Close to dismiss -->
         <Grid x:Name="DetailsOverlay" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#99000000">
@@ -55,7 +55,7 @@
                 <TapGestureRecognizer Tapped="OnCloseDetailsTapped" />
             </Grid.GestureRecognizers>
 
-            <Border BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+            <Border Style="{StaticResource DarkSheet}"
                     Padding="24,20" Margin="24" VerticalOptions="Center">
                 <!-- Swallow taps inside the sheet so they don't close it -->
                 <Border.GestureRecognizers>
@@ -64,20 +64,20 @@
                 <VerticalStackLayout Spacing="14">
                     <Image x:Name="DetailsIcon" WidthRequest="80" HeightRequest="80" />
                     <Label x:Name="DetailsName" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22"
-                           TextColor="#2B2B2B" HorizontalOptions="Center" />
+                           TextColor="White" HorizontalOptions="Center" />
                     <VerticalStackLayout x:Name="DetailsIncludes" Spacing="6">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
-                                <Label Text="{Binding StringFormat='✓  {0}'}" FontSize="15" TextColor="#2B2B2B" />
+                                <Label Text="{Binding StringFormat='✓  {0}'}" FontSize="15" TextColor="White" />
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
-                    <Label Text="One-time purchase, yours for good on this account." FontSize="13" TextColor="#6B5444" />
-                    <Border BackgroundColor="#C9C2BB" StrokeThickness="0" StrokeShape="RoundRectangle 22" HeightRequest="48">
+                    <Label Text="One-time purchase, yours for good on this account." FontSize="13" TextColor="#D8CFC7" />
+                    <Border BackgroundColor="#5E5E5E" StrokeThickness="0" StrokeShape="RoundRectangle 22" HeightRequest="48">
                         <Label x:Name="DetailsBuy" FontFamily="sans-serif" FontAttributes="Bold" FontSize="17" TextColor="White"
                                HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
-                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#D93A48"
+                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#FF8A94"
                            HorizontalOptions="Center" Padding="16,6">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnCloseDetailsTapped" />

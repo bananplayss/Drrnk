@@ -26,13 +26,13 @@
                 </Border>
 
                 <!-- Quest card -->
-                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="18,14">
+                <Border Style="{StaticResource DarkCard}" Padding="18,14">
                     <VerticalStackLayout Spacing="8">
                         <!-- No per-quest time limit: a quest lasts until the next one arrives (Party Time countdown) -->
-                        <Label Text="Current quest" FontFamily="sans-serif" FontAttributes="Bold" FontSize="20" TextColor="#2B2B2B" />
-                        <Label x:Name="QuestLabel" FontSize="16" TextColor="#2B2B2B" />
+                        <Label Text="Current quest" FontFamily="sans-serif" FontAttributes="Bold" FontSize="20" TextColor="White" />
+                        <Label x:Name="QuestLabel" FontSize="16" TextColor="#E0E0E0" />
                         <Label x:Name="SkipLabel" Text="Skip quest (1 left)" FontFamily="sans-serif" FontAttributes="Bold"
-                               FontSize="14" TextColor="#D93A48" TextDecorations="Underline" Padding="0,6">
+                               FontSize="14" TextColor="#FF8A94" TextDecorations="Underline" Padding="0,6">
                             <Label.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnSkipTapped" />
                             </Label.GestureRecognizers>

@@ -14,14 +14,16 @@ public class FeedPhoto(string player, string avatar, string title, int votes) : 
 	public int Votes { get; private set; } = votes;
 	public bool VotedByMe { get; private set; }
 	public string Heart => VotedByMe ? "♥" : "♡";
+	public Color HeartColor => VotedByMe ? Color.FromArgb("#FF5A6A") : Colors.White;
 
-	// One vote per photo: tapping again takes the vote back.
+	// One vote per photo: tapping the heart again takes the vote back.
 	public void ToggleVote()
 	{
 		VotedByMe = !VotedByMe;
 		Votes += VotedByMe ? 1 : -1;
 		OnPropertyChanged(nameof(Votes));
 		OnPropertyChanged(nameof(Heart));
+		OnPropertyChanged(nameof(HeartColor));
 	}
 
 	public event PropertyChangedEventHandler? PropertyChanged;
@@ -55,6 +57,34 @@ public partial class ResultsPage : ContentPage
 			return;
 		photo.ToggleVote();
 		UpdatePodium();
+	}
+
+	// Double-tap only likes (like Instagram); it never takes a vote back. The heart pops either way.
+	private async void OnPhotoDoubleTapped(object? sender, TappedEventArgs e)
+	{
+		if (e.Parameter is not FeedPhoto photo || sender is not Grid card)
+			return;
+		if (!photo.VotedByMe)
+		{
+			photo.ToggleVote();
+			UpdatePodium();
+		}
+
+		var heart = card.Children.OfType<Label>().First(l => l.StyleId == "pop");
+		heart.Scale = 0.4;
+		heart.Opacity = 1;
+		await heart.ScaleToAsync(1.15, 160, Easing.CubicOut);
+		await heart.ScaleToAsync(1, 80);
+		await Task.Delay(250);
+		await heart.FadeToAsync(0, 200);
+	}
+
+	// Mockup: only shows "Photo saved". Saving to the phone's gallery comes in the prototype.
+	private async void OnDownloadTapped(object? sender, TappedEventArgs e)
+	{
+		SavedToast.Opacity = 1;
+		await Task.Delay(1500);
+		await SavedToast.FadeToAsync(0, 300);
 	}
 
 	// Live results: the top 3 players by total votes across all their photos.

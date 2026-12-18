@@ -2,14 +2,14 @@ using System.Collections.ObjectModel;
 
 namespace Drrnk;
 
-// A quest a player suggested to the host. Only the host sees suggestions.
+// A quest a player suggested to the host from the lobby. Only the host sees suggestions; there are none once the party starts.
 public record QuestSuggestion(string Player, string? Avatar, string Text)
 {
 	public string Initial => MockProfile.Initial(Player);
 	public bool HasAvatar => Avatar is not null;
 }
 
-// Mockup only: custom quests and suggestions, kept in memory while the app runs.
+// Mockup only: custom quests and lobby suggestions, kept in memory while the app runs.
 // Real saving of the host's custom quests (on the host's phone) comes in the prototype phase.
 public static class MockQuests
 {

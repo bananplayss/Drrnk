@@ -36,7 +36,6 @@ public partial class ProfilePage : ContentPage
 		PhotoImage.IsVisible = hasPhoto;
 		RemovePhotoButton.IsVisible = hasPhoto;
 		InitialLabel.Text = MockProfile.Initial(NameEntry.Text ?? "");
-		TakePhotoLabel.Text = hasPhoto ? "Retake photo" : "Take photo";
 	}
 
 	private void OnNameChanged(object? sender, TextChangedEventArgs e)

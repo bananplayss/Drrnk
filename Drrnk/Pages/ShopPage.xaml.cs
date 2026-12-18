@@ -17,7 +17,7 @@ public partial class ShopPage : ContentPage
 			"Keep the party history and photos for 7 days instead of 8 hours",
 			"Save the party photos to your phone",
 		]),
-		new("All-in + Custom Slots", "icon_pack_gear.png", "$4.99",
+		new("All-in + Custom Slots", "icon_pack_dice.png", "$4.99",
 		[
 			"Everything in VIP Pack and Party Log",
 			"Custom quests: write your own quests for your parties",
