@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Custom quests editor (host only, paid). No design exists; it reuses existing styles. Mockup only: nothing is saved. -->
+<ContentPage
+    x:Class="Drrnk.Pages.CustomQuestsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Drrnk"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <ContentPage.Resources>
+        <Style x:Key="SectionTitle" TargetType="Label">
+            <Setter Property="FontFamily" Value="sans-serif" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="Shadow">
+                <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+            </Setter>
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="16" Padding="20,40,20,8">
+
+                <Label Text="Custom Quests" FontSize="36" FontFamily="sans-serif" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.Shadow>
+                        <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                    </Label.Shadow>
+                </Label>
+
+                <!-- Lock banner: the editor needs the All-in + Custom Slots pack. In the mockup it still works. -->
+                <Border BackgroundColor="#CC2F2F2F" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="🔒 Custom quests need the All-in + Custom Slots pack." FontSize="14" TextColor="White"
+                               VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="See pack" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14"
+                               TextColor="#7FE3A9" TextDecorations="Underline" VerticalOptions="Center" Padding="4,6">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSeePackTapped" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </Grid>
+                </Border>
+
+                <!-- Add a quest -->
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="16,12">
+                    <VerticalStackLayout Spacing="8">
+                        <Editor x:Name="NewQuestEditor" Placeholder="Write a quest…" PlaceholderColor="#8A7A6C"
+                                TextColor="#2B2B2B" FontSize="16" AutoSize="TextChanges" MaxLength="240"
+                                BackgroundColor="Transparent" TextChanged="OnNewQuestChanged" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label x:Name="AddError" IsVisible="False" FontSize="14" TextColor="#D93A48" VerticalOptions="Center" />
+                            <Border Grid.Column="1" x:Name="AddButton" BackgroundColor="#2FBF71" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 20" HeightRequest="40" WidthRequest="100">
+                                <Label Text="Add" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnAddTapped" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Your quests: saved on the host's phone, always used -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Your quests" Style="{StaticResource SectionTitle}" />
+                    <Label Grid.Column="1" x:Name="CountLabel" FontSize="14" TextColor="#5A4A3C" VerticalOptions="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="QuestList" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="16,10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Label Text="{Binding .}" FontSize="15" TextColor="#2B2B2B" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="🗑" FontSize="20" VerticalOptions="Center" Padding="6">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnDeleteTapped" CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Suggestions from players: only the host sees them and decides -->
+                <Label Text="Suggestions from players" Style="{StaticResource SectionTitle}" Margin="0,8,0,0" />
+                <Label x:Name="NoSuggestionsLabel" Text="No suggestions yet." FontSize="14" TextColor="#5A4A3C" />
+                <VerticalStackLayout x:Name="SuggestionList" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:QuestSuggestion">
+                            <Border BackgroundColor="#CC2F2F2F" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                    <Grid WidthRequest="40" HeightRequest="40" VerticalOptions="Start">
+                                        <Ellipse Fill="#B38A6A" />
+                                        <Label Text="{Binding Initial}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16"
+                                               TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        <Image Source="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Aspect="AspectFill">
+                                            <Image.Clip>
+                                                <EllipseGeometry Center="20,20" RadiusX="20" RadiusY="20" />
+                                            </Image.Clip>
+                                        </Image>
+                                    </Grid>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Player}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14" TextColor="White" />
+                                        <Label Text="{Binding Text}" FontSize="14" TextColor="#E0E0E0" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="2" Text="✓" FontSize="24" TextColor="#7FE3A9" VerticalOptions="Center" Padding="6">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnAcceptTapped" CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Grid.Column="3" Text="✕" FontSize="22" TextColor="#FF8A94" VerticalOptions="Center" Padding="6">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnDeclineTapped" CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Back (161x59) to Party setup -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
+               Margin="0,8,0,28" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Page 6: Party's End. Live results: every vote updates the podium. Mockup only: sample data, no network. -->
+<ContentPage
+    x:Class="Drrnk.Pages.ResultsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Drrnk.Pages"
+    x:DataType="pages:ResultsPage"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="16" Padding="20,40,20,8">
+
+                <!-- "Party's End" title (181x36) -->
+                <Image Source="title_party_end.png" WidthRequest="181" HeightRequest="36" />
+
+                <!-- Podium: top 3 players by total votes -->
+                <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                <!-- Second place (110x141): crown and rank are part of the image -->
+                <Grid WidthRequest="110" HeightRequest="141" VerticalOptions="End">
+                    <Image Source="podium_2nd.png" />
+                    <Image x:Name="AvatarSecond" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
+                           VerticalOptions="Start" Margin="0,33,0,0">
+                        <Image.Clip>
+                            <EllipseGeometry Center="28,28" RadiusX="27" RadiusY="27" />
+                        </Image.Clip>
+                    </Image>
+                    <Label x:Name="NameSecond" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,96,0,0" />
+                </Grid>
+                <!-- First place (111x183): crown and rank are part of the image -->
+                <Grid WidthRequest="111" HeightRequest="183" VerticalOptions="End">
+                    <Image Source="podium_1st.png" />
+                    <Image x:Name="AvatarFirst" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
+                           VerticalOptions="Start" Margin="0,53,0,0">
+                        <Image.Clip>
+                            <EllipseGeometry Center="28,28" RadiusX="27" RadiusY="27" />
+                        </Image.Clip>
+                    </Image>
+                    <Label x:Name="NameFirst" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,123,0,0" />
+                </Grid>
+                <!-- Third place (110x141): crown and rank are part of the image -->
+                <Grid WidthRequest="110" HeightRequest="141" VerticalOptions="End">
+                    <Image Source="podium_3rd.png" />
+                    <Image x:Name="AvatarThird" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
+                           VerticalOptions="Start" Margin="0,33,0,0">
+                        <Image.Clip>
+                            <EllipseGeometry Center="28,28" RadiusX="27" RadiusY="27" />
+                        </Image.Clip>
+                    </Image>
+                    <Label x:Name="NameThird" FontFamily="sans-serif" FontAttributes="Bold" FontSize="14" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,96,0,0" />
+                </Grid>
+                </HorizontalStackLayout>
+
+                <Label Text="⚠ This party is deleted 8 hours after it ends." FontSize="13" TextColor="#6B5444"
+                       HorizontalOptions="Center" />
+
+                <!-- Photo feed: tap the heart to vote; one vote per photo, as many photos as you like -->
+                <VerticalStackLayout x:Name="Feed" Spacing="20">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:FeedPhoto">
+                            <VerticalStackLayout Spacing="4">
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="170">
+                                    <Image Source="{Binding Photo}" Aspect="AspectFill" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" Padding="0,4,0,0">
+                                    <Label Text="{Binding Player}" FontFamily="sans-serif" FontAttributes="Bold"
+                                           FontSize="16" TextColor="#2B2B2B" VerticalOptions="Center" />
+                                    <HorizontalStackLayout Grid.Column="1" Spacing="6" Padding="12,0,0,0">
+                                        <Label Text="{Binding Heart}" FontSize="24" TextColor="#D93A48" VerticalOptions="Center" />
+                                        <Label Text="{Binding Votes}" FontFamily="sans-serif" FontAttributes="Bold"
+                                               FontSize="16" TextColor="#2B2B2B" VerticalOptions="Center" />
+                                        <HorizontalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnVoteTapped" CommandParameter="{Binding .}" />
+                                        </HorizontalStackLayout.GestureRecognizers>
+                                    </HorizontalStackLayout>
+                                </Grid>
+                                <Label Text="{Binding Title, StringFormat='&quot;{0}&quot;'}" FontSize="14" TextColor="#6B5444" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Back (161x59): the party is over, so it returns to Home -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
+               Margin="0,8,0,28" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+    </Grid>
+</ContentPage>

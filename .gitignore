@@ -1,0 +1,26 @@
+# Build outputs
+bin/
+obj/
+
+# IDE / user-specific files
+.idea/
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+
+# OS-generated files
+.DS_Store
+
+# Secrets (never commit)
+google-services.json
+*.keystore
+*.jks
+.env
+
+# Private project files (kept locally, not published)
+Media/
+CLAUDE.md
+CHANGELOG.md
+docs/
+Drrnk/Resources/Images/

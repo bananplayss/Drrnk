@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Page 2: Party setup (host). Mockup only: the selection is not saved, no network. -->
+<ContentPage
+    x:Class="Drrnk.Pages.PartySetupPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="24" Padding="20,40,20,16">
+
+                <Label Text="Party Setup" FontSize="36" FontFamily="sans-serif" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.Shadow>
+                        <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                    </Label.Shadow>
+                </Label>
+
+                <!-- Presets (pictures cut from mockup1/mockup2). Normal and Friendly are free. -->
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="20">
+                <!-- Normal (free) -->
+                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="4">
+                    <Border x:Name="CardNormal" StrokeThickness="3" Stroke="Transparent"
+                            StrokeShape="RoundRectangle 14" HeightRequest="170">
+                        <Grid>
+                            <Image Source="card_normal.png" Aspect="AspectFill" />
+                        </Grid>
+                    </Border>
+                    <Label Text="Normal" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                    <Label Text="A balanced mix of fun and engaging quests." FontSize="14" TextColor="#6B5444" />
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPresetTapped" CommandParameter="Normal" />
+                    </VerticalStackLayout.GestureRecognizers>
+                </VerticalStackLayout>
+                <!-- Friendly (free) -->
+                <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="4">
+                    <Border x:Name="CardFriendly" StrokeThickness="3" Stroke="Transparent"
+                            StrokeShape="RoundRectangle 14" HeightRequest="170">
+                        <Grid>
+                            <Image Source="card_friendly.png" Aspect="AspectFill" />
+                        </Grid>
+                    </Border>
+                    <Label Text="Friendly" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                    <Label Text="Focuses on lighthearted and inclusive activities." FontSize="14" TextColor="#6B5444" />
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPresetTapped" CommandParameter="Friendly" />
+                    </VerticalStackLayout.GestureRecognizers>
+                </VerticalStackLayout>
+                <!-- Wild (paid) -->
+                <VerticalStackLayout Grid.Row="1" Grid.Column="0" Spacing="4">
+                    <Border x:Name="CardWild" StrokeThickness="3" Stroke="Transparent"
+                            StrokeShape="RoundRectangle 14" HeightRequest="170">
+                        <Grid>
+                            <Image Source="card_wild.png" Aspect="AspectFill" />
+                            <Border BackgroundColor="#B3000000" StrokeThickness="0" Padding="8,3"
+                                    StrokeShape="RoundRectangle 10" Margin="8"
+                                    HorizontalOptions="End" VerticalOptions="Start">
+                                <Label Text="🔒 Paid" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Label Text="Wild" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                    <Label Text="For a more adventurous and spirited gathering." FontSize="14" TextColor="#6B5444" />
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPresetTapped" CommandParameter="Wild" />
+                    </VerticalStackLayout.GestureRecognizers>
+                </VerticalStackLayout>
+                <!-- Custom (paid) -->
+                <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="4">
+                    <Border x:Name="CardCustom" StrokeThickness="3" Stroke="Transparent"
+                            StrokeShape="RoundRectangle 14" HeightRequest="170">
+                        <Grid>
+                            <Image Source="card_custom.png" Aspect="AspectFill" />
+                            <Border BackgroundColor="#B3000000" StrokeThickness="0" Padding="8,3"
+                                    StrokeShape="RoundRectangle 10" Margin="8"
+                                    HorizontalOptions="End" VerticalOptions="Start">
+                                <Label Text="🔒 Paid" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Label Text="Custom" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                    <Label Text="Create your own unique set of quests." FontSize="14" TextColor="#6B5444" />
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPresetTapped" CommandParameter="Custom" />
+                    </VerticalStackLayout.GestureRecognizers>
+                </VerticalStackLayout>
+                </Grid>
+
+                <!-- Use custom quests: locked on with the Custom preset, off by default with the others -->
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="8,2">
+                    <HorizontalStackLayout Spacing="4">
+                        <CheckBox x:Name="UseCustomCheck" Color="#F28C28" VerticalOptions="Center" />
+                        <Label x:Name="UseCustomLabel" Text="Use custom quests" FontFamily="sans-serif" FontAttributes="Bold"
+                               FontSize="16" TextColor="#2B2B2B" VerticalOptions="Center">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnUseCustomLabelTapped" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </HorizontalStackLayout>
+                </Border>
+
+                <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
+                    <!-- Edit tile (161x160): the host's custom quests -->
+                    <Image Source="tile_edit.png" WidthRequest="150" HeightRequest="149">
+                        <Image.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnEditTapped" />
+                        </Image.GestureRecognizers>
+                    </Image>
+                    <!-- Setting tile (161x160): quest interval and "let others customize" -->
+                    <Image Source="tile_setting.png" WidthRequest="150" HeightRequest="149">
+                        <Image.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnSettingTapped" />
+                        </Image.GestureRecognizers>
+                    </Image>
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Fixed footer: Start Party (390x91) and Back (161x59) -->
+        <VerticalStackLayout Grid.Row="1" Spacing="12" Padding="0,12,0,32" HorizontalOptions="Center">
+            <Image Source="btn_start_party.png" WidthRequest="340" HeightRequest="79">
+                <Image.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnStartPartyTapped" />
+                </Image.GestureRecognizers>
+            </Image>
+            <Image Source="btn_back.png" WidthRequest="130" HeightRequest="48" HorizontalOptions="Center">
+                <Image.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBackTapped" />
+                </Image.GestureRecognizers>
+            </Image>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Profile: the player's name and photo. No design exists; it reuses existing styles. Mockup only: no camera, nothing stored. -->
+<ContentPage
+    x:Class="Drrnk.Pages.ProfilePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="18" Padding="24,48,24,8">
+
+                <Label Text="Your Profile" FontSize="36" FontFamily="sans-serif" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.Shadow>
+                        <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                    </Label.Shadow>
+                </Label>
+
+                <!-- Photo: optional. Without one, the first letter of the name is shown. -->
+                <Grid WidthRequest="150" HeightRequest="150" HorizontalOptions="Center">
+                    <Ellipse Fill="#B38A6A" WidthRequest="140" HeightRequest="140" />
+                    <Label x:Name="InitialLabel" FontFamily="sans-serif" FontAttributes="Bold" FontSize="56" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Image x:Name="PhotoImage" WidthRequest="140" HeightRequest="140" Aspect="AspectFill">
+                        <Image.Clip>
+                            <EllipseGeometry Center="70,70" RadiusX="70" RadiusY="70" />
+                        </Image.Clip>
+                    </Image>
+                    <!-- Camera badge (camera only, no gallery) -->
+                    <Image Source="btn_camera.png" WidthRequest="44" HeightRequest="44"
+                           HorizontalOptions="End" VerticalOptions="End" />
+                    <!-- Remove photo -->
+                    <Border x:Name="RemovePhotoButton" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                            WidthRequest="32" HeightRequest="32" HorizontalOptions="End" VerticalOptions="Start">
+                        <Image Source="icon_close.png" WidthRequest="14" HeightRequest="15" />
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnRemovePhotoTapped" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnTakePhotoTapped" />
+                    </Grid.GestureRecognizers>
+                </Grid>
+
+                <Label x:Name="TakePhotoLabel" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15"
+                       TextColor="#D93A48" TextDecorations="Underline" HorizontalOptions="Center" Padding="12,4" Margin="0,-8,0,0">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnTakePhotoTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+
+                <!-- Name: the white pill from the Join screen (406x81) with a real text field -->
+                <VerticalStackLayout Spacing="6">
+                    <Grid WidthRequest="340" HeightRequest="68">
+                        <Image Source="field_code.png" Aspect="Fill" />
+                        <Entry x:Name="NameEntry" Placeholder="Your name" PlaceholderColor="#8A7A6C" TextColor="#2B2B2B"
+                               FontFamily="sans-serif" FontAttributes="Bold" FontSize="18"
+                               HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="24,0,24,6"
+                               MaxLength="40" Keyboard="Text" BackgroundColor="Transparent"
+                               TextChanged="OnNameChanged" />
+                    </Grid>
+                    <Label x:Name="NameError" IsVisible="False" FontSize="14" TextColor="#D93A48" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <Label Text="Your name and photo stay on this phone. They're only shared with the party you join."
+                       FontSize="13" TextColor="#5A4A3C" HorizontalTextAlignment="Center" />
+
+                <Border BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                        HeightRequest="48" WidthRequest="200" HorizontalOptions="Center">
+                    <Label Text="Save" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSaveTapped" />
+                    </Border.GestureRecognizers>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Back (161x59): leaves without saving -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
+               Margin="0,8,0,28" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+    </Grid>
+</ContentPage>

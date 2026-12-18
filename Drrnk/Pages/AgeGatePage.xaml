@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- 18+ confirmation, shown before Home. No design exists; it reuses existing styles. No network, nothing is sent. -->
+<ContentPage
+    x:Class="Drrnk.Pages.AgeGatePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid>
+        <Image Source="bg_main.png" Aspect="AspectFill" />
+
+        <VerticalStackLayout Spacing="22" Padding="32,0" VerticalOptions="Center">
+
+            <Image Source="beer_icon.png" WidthRequest="120" HeightRequest="134" />
+
+            <Label Text="Drrnk" FontSize="40" FontFamily="sans-serif" FontAttributes="Bold"
+                   TextColor="White" HorizontalOptions="Center">
+                <Label.Shadow>
+                    <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                </Label.Shadow>
+            </Label>
+
+            <!-- Question -->
+            <VerticalStackLayout x:Name="QuestionPanel" Spacing="22">
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="20,16">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="This game is for adults aged 18 or older." FontFamily="sans-serif" FontAttributes="Bold"
+                               FontSize="17" TextColor="#2B2B2B" HorizontalTextAlignment="Center" />
+                        <Label Text="Drinking is always optional. Quests never require alcohol. Please play responsibly."
+                               FontSize="15" TextColor="#5A4A3C" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                        HeightRequest="52" WidthRequest="240" HorizontalOptions="Center">
+                    <Label Text="I'm 18 or older" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnAdultTapped" />
+                    </Border.GestureRecognizers>
+                </Border>
+
+                <Label Text="I'm under 18" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15"
+                       TextColor="#D93A48" TextDecorations="Underline" HorizontalOptions="Center" Padding="12,6">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnUnderageTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </VerticalStackLayout>
+
+            <!-- Under 18: no way forward, only closing the app -->
+            <VerticalStackLayout x:Name="UnderagePanel" Spacing="22" IsVisible="False">
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="20,16">
+                    <Label Text="Sorry, Drrnk is only for adults." FontFamily="sans-serif" FontAttributes="Bold"
+                           FontSize="17" TextColor="#2B2B2B" HorizontalTextAlignment="Center" />
+                </Border>
+                <Border BackgroundColor="#D93A48" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                        HeightRequest="52" WidthRequest="200" HorizontalOptions="Center">
+                    <Label Text="Close app" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnCloseAppTapped" />
+                    </Border.GestureRecognizers>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

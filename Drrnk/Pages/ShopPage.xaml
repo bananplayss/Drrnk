@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Page 7: Party's Bundles (shop). Mockup only: no payment code, nothing is unlocked. -->
+<ContentPage
+    x:Class="Drrnk.Pages.ShopPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Drrnk.Pages"
+    x:DataType="pages:ShopPage"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <!-- Pack cards in a 2-column grid; the title scrolls with them. Name, icon and price sit on the empty card (168x184). -->
+        <CollectionView x:Name="PackList" SelectionMode="None" Margin="16,0">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.Header>
+                <!-- "Party's Bundles" title (254x36) -->
+                <Image Source="title_bundles.png" WidthRequest="254" HeightRequest="36" Margin="0,40,0,20" />
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:ShopPack">
+                    <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                        <Label Text="{Binding Name}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15"
+                               TextColor="#2B2B2B" HorizontalOptions="Center" />
+                        <Grid WidthRequest="168" HeightRequest="184">
+                            <Image Source="card_pack.png" />
+                            <Image Source="{Binding Icon}" WidthRequest="100" HeightRequest="100"
+                                   VerticalOptions="Start" Margin="0,24,0,0" />
+                            <Label Text="{Binding Price}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18"
+                                   TextColor="White" HorizontalOptions="Center" VerticalOptions="Start" Margin="0,149,0,0" />
+                        </Grid>
+                        <VerticalStackLayout.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnPackTapped" CommandParameter="{Binding .}" />
+                        </VerticalStackLayout.GestureRecognizers>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Back (161x59) returns to Home -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
+               Margin="0,8,0,28" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+
+        <!-- Pack details sheet: tap outside or Close to dismiss -->
+        <Grid x:Name="DetailsOverlay" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCloseDetailsTapped" />
+            </Grid.GestureRecognizers>
+
+            <Border BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                    Padding="24,20" Margin="24" VerticalOptions="Center">
+                <!-- Swallow taps inside the sheet so they don't close it -->
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="14">
+                    <Image x:Name="DetailsIcon" WidthRequest="80" HeightRequest="80" />
+                    <Label x:Name="DetailsName" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22"
+                           TextColor="#2B2B2B" HorizontalOptions="Center" />
+                    <VerticalStackLayout x:Name="DetailsIncludes" Spacing="6">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Text="{Binding StringFormat='✓  {0}'}" FontSize="15" TextColor="#2B2B2B" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Label Text="One-time purchase, yours for good on this account." FontSize="13" TextColor="#6B5444" />
+                    <Border BackgroundColor="#C9C2BB" StrokeThickness="0" StrokeShape="RoundRectangle 22" HeightRequest="48">
+                        <Label x:Name="DetailsBuy" FontFamily="sans-serif" FontAttributes="Bold" FontSize="17" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Label Text="Close" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="#D93A48"
+                           HorizontalOptions="Center" Padding="16,6">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCloseDetailsTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Page 4: Join party. Mockup only: no network, the code is not checked. -->
+<ContentPage
+    x:Class="Drrnk.Pages.JoinPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <VerticalStackLayout Spacing="24" Padding="24,48,24,0" HorizontalOptions="Center">
+
+            <!-- "Join Party" title (260x50) and divider (323x9) -->
+            <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                <Image Source="title_join.png" WidthRequest="234" HeightRequest="45" />
+                <Image Source="line_divider.png" WidthRequest="320" HeightRequest="9" />
+            </VerticalStackLayout>
+
+            <Image Source="beer_icon.png" WidthRequest="120" HeightRequest="134" />
+
+            <!-- Code field: white pill image (406x81) with a real text field on top -->
+            <Grid WidthRequest="340" HeightRequest="68">
+                <Image Source="field_code.png" Aspect="Fill" />
+                <Entry
+                    x:Name="CodeEntry"
+                    Placeholder="Enter party code"
+                    PlaceholderColor="#2B2B2B"
+                    TextColor="#2B2B2B"
+                    FontFamily="sans-serif"
+                    FontAttributes="Bold"
+                    FontSize="18"
+                    CharacterSpacing="2"
+                    HorizontalTextAlignment="Center"
+                    VerticalOptions="Center"
+                    Margin="24,0,24,6"
+                    Keyboard="Numeric"
+                    MaxLength="5"
+                    BackgroundColor="Transparent"
+                    TextChanged="OnCodeTextChanged" />
+            </Grid>
+
+            <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
+                <!-- Setting tile (161x160): the player's name and photo -->
+                <Image Source="tile_setting.png" WidthRequest="150" HeightRequest="149">
+                    <Image.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSettingTapped" />
+                    </Image.GestureRecognizers>
+                </Image>
+
+                <!-- Join tile (161x160) -->
+                <Image Source="tile_join_party.png" WidthRequest="150" HeightRequest="149">
+                    <Image.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnJoinTapped" />
+                    </Image.GestureRecognizers>
+                </Image>
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+
+        <!-- Back (161x59) -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="150" HeightRequest="55"
+               Margin="0,0,0,48" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+    </Grid>
+</ContentPage>

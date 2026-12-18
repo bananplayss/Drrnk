@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Party settings (host only). No design exists; it reuses existing styles. Mockup only: kept in memory. -->
+<ContentPage
+    x:Class="Drrnk.Pages.PartySettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Drrnk"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <ContentPage.Resources>
+        <Style x:Key="IntervalBox" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+            <Setter Property="StrokeThickness" Value="3" />
+            <Setter Property="Stroke" Value="Transparent" />
+            <Setter Property="HeightRequest" Value="52" />
+        </Style>
+        <Style x:Key="IntervalText" TargetType="Label">
+            <Setter Property="FontFamily" Value="sans-serif" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="TextColor" Value="#2B2B2B" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <Image Grid.RowSpan="2" Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="18" Padding="20,48,20,8">
+
+                <Label Text="Party Settings" FontSize="36" FontFamily="sans-serif" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.Shadow>
+                        <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                    </Label.Shadow>
+                </Label>
+
+                <!-- Quest interval -->
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="16,14">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Quest interval" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                            <Border x:Name="LowBox" Style="{StaticResource IntervalBox}">
+                                <Label Text="Low" Style="{StaticResource IntervalText}" />
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnIntervalTapped" CommandParameter="{x:Static local:QuestInterval.Low}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                            <Border Grid.Column="1" x:Name="MediumBox" Style="{StaticResource IntervalBox}">
+                                <Label Text="Medium" Style="{StaticResource IntervalText}" />
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnIntervalTapped" CommandParameter="{x:Static local:QuestInterval.Medium}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                            <Border Grid.Column="2" x:Name="HighBox" Style="{StaticResource IntervalBox}">
+                                <Label Text="High" Style="{StaticResource IntervalText}" />
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnIntervalTapped" CommandParameter="{x:Static local:QuestInterval.High}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </Grid>
+                        <Label x:Name="IntervalHint" FontSize="14" TextColor="#6B5444" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Quest suggestions -->
+                <Border BackgroundColor="#E6FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="16,14">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                            <Label Text="Allow quest suggestions" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="#2B2B2B" />
+                            <Label Text="Players can send you quest ideas from the lobby." FontSize="14" TextColor="#6B5444" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" x:Name="SuggestionsSwitch" OnColor="#7FE3A9"
+                                VerticalOptions="Center" Toggled="OnSuggestionsToggled" />
+                    </Grid>
+                </Border>
+
+                <Border BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                        HeightRequest="48" WidthRequest="200" HorizontalOptions="Center" Margin="0,8,0,0">
+                    <Label Text="Done" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnBackTapped" />
+                    </Border.GestureRecognizers>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Back (161x59) to Party setup; changes apply immediately -->
+        <Image Grid.Row="1" Source="btn_back.png" WidthRequest="130" HeightRequest="48"
+               Margin="0,8,0,28" HorizontalOptions="Center">
+            <Image.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Image.GestureRecognizers>
+        </Image>
+    </Grid>
+</ContentPage>

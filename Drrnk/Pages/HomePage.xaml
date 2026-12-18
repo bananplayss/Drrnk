@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Page 1: Home. Mockup only: no logic, no network. -->
+<ContentPage
+    x:Class="Drrnk.Pages.HomePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid>
+        <Image Source="bg_main.png" Aspect="AspectFill" />
+
+        <!-- Profile avatar (top right): the photo, or the first letter of the name -->
+        <Grid WidthRequest="52" HeightRequest="52" Margin="0,20,20,0"
+              HorizontalOptions="End" VerticalOptions="Start" ZIndex="1">
+            <Ellipse Fill="#B38A6A" Stroke="White" StrokeThickness="2" />
+            <Label x:Name="AvatarInitial" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22" TextColor="White"
+                   HorizontalOptions="Center" VerticalOptions="Center" />
+            <Image x:Name="AvatarImage" WidthRequest="48" HeightRequest="48" Aspect="AspectFill">
+                <Image.Clip>
+                    <EllipseGeometry Center="24,24" RadiusX="24" RadiusY="24" />
+                </Image.Clip>
+            </Image>
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnAvatarTapped" />
+            </Grid.GestureRecognizers>
+        </Grid>
+
+        <VerticalStackLayout
+            Spacing="28"
+            Padding="24"
+            VerticalOptions="Center"
+            HorizontalOptions="Center">
+
+            <Image Source="beer_icon.png" WidthRequest="130" HeightRequest="146" />
+
+            <Label
+                Text="Drrnk"
+                FontSize="40"
+                FontFamily="sans-serif"
+                FontAttributes="Bold"
+                TextColor="White"
+                HorizontalOptions="Center">
+                <!-- The app style uses OpenSans Regular, which has no bold variant; sans-serif is the Android system font (Roboto). -->
+                <Label.Shadow>
+                    <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                </Label.Shadow>
+            </Label>
+
+            <!-- START (400x130 design) -->
+            <Image Source="btn_start.png" WidthRequest="320" HeightRequest="104">
+                <Image.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnStartTapped" />
+                </Image.GestureRecognizers>
+            </Image>
+
+            <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
+
+                <!-- JOIN tile (190x188) with its button (161x49) on top -->
+                <Grid WidthRequest="150" HeightRequest="150">
+                    <Image Source="tile_join.png" Aspect="AspectFit" />
+                    <Image Source="btn_join.png" WidthRequest="127" HeightRequest="39"
+                           VerticalOptions="End" Margin="0,0,0,10" />
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnJoinTapped" />
+                    </Grid.GestureRecognizers>
+                </Grid>
+
+                <!-- BUNDLES tile (190x189) with its button (161x49) on top -->
+                <Grid WidthRequest="150" HeightRequest="150">
+                    <Image Source="tile_bundles.png" Aspect="AspectFit" />
+                    <Image Source="btn_bundles.png" WidthRequest="127" HeightRequest="39"
+                           VerticalOptions="End" Margin="0,0,0,10" />
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnBundlesTapped" />
+                    </Grid.GestureRecognizers>
+                </Grid>
+
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>
