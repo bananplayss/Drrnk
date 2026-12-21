@@ -95,8 +95,30 @@ public static class NextParty
 
 // --- After the party: voting and results ---
 
-// One photo in the results feed. VotedByMe: this phone's player liked it.
-public record ResultPhoto(string Id, string PlayerId, string Quest, string Photo, DateTimeOffset Time, int Votes, bool VotedByMe);
+// One photo in the results feed. VotedByMe: this phone's player liked it. Mine: this phone's player sent it.
+// HiddenByMe: this phone's player hid or reported it (only they stop seeing it).
+public record ResultPhoto(string Id, string PlayerId, string Quest, string Photo, DateTimeOffset Time, int Votes, bool VotedByMe,
+	bool Mine, bool HiddenByMe);
+
+// Why a player reports a photo. A fixed list, so the server stores no free text.
+public enum ReportReason
+{
+	Sexual,
+	Violence,
+	Harassment,
+	Other,
+}
+
+public static class ReportReasons
+{
+	public static string Describe(ReportReason reason) => reason switch
+	{
+		ReportReason.Sexual => "Nudity or sexual",
+		ReportReason.Violence => "Violence or danger",
+		ReportReason.Harassment => "Harassment or hate",
+		_ => "Other",
+	};
+}
 
 // A player in the results. Place is 1 to 3 for the top 3 (by total votes on their photos), otherwise 0 and a title.
 public record ResultPlayer(PartyPlayer Player, int Votes, int Place, string? Title);

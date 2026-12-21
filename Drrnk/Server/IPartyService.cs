@@ -47,6 +47,15 @@ public interface IPartyService
 	// Open for the first 8 hours after the party ends.
 	Task VoteAsync(string partyId, string photoId, bool vote);
 
+	// Deletes one of your own photos for everyone, with its votes. Only while voting is open; nobody else can delete it.
+	Task DeletePhotoAsync(string partyId, string photoId);
+
+	// Hides someone else's photo for you only (hide = false shows it again). Others still see it; its votes still count.
+	Task HidePhotoAsync(string partyId, string photoId, bool hide);
+
+	// Reports someone else's photo and hides it for you. Reports never remove a photo.
+	Task ReportPhotoAsync(string partyId, string photoId, ReportReason reason);
+
 	// This player's finished parties, newest first: for 8 hours after each ends, or 30 days with Party Log.
 	Task<IReadOnlyList<PartyLogEntry>> GetPartyLogAsync();
 
@@ -61,7 +70,7 @@ public interface IPartyService
 	// The host ended the party, or 24 hours passed.
 	event Action? PartyEnded;
 
-	// Someone voted or took a vote back: get the results again.
+	// Someone voted, took a vote back or deleted their photo: get the results again.
 	event Action? ResultsChanged;
 }
 

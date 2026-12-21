@@ -10,7 +10,11 @@ public static class FakeStore
 	// A sent quest photo.
 	public record Submission(string Id, string PlayerId, string Quest, string Photo, DateTimeOffset QuestTime, DateTimeOffset Time);
 
+	// A report on a photo. Kept for the developer to review on the real server (Phase 3).
+	public record Report(string PhotoId, string ReporterId, ReportReason Reason, DateTimeOffset Time);
+
 	// A finished party as seen by this phone's player (MyId). Votes: photo id → (voter id → when they voted).
+	// Hidden: player id → the photos they hid or reported. Both start empty for parties saved before P7.
 	public record StoredParty(
 		string Id,
 		string Code,
@@ -31,6 +35,13 @@ public static class FakeStore
 			mine.Log || mine.AllIn ? KeptUntil : EndedAt + PartyLimits.FreeLog;
 
 		public bool VotingOpen => DateTimeOffset.UtcNow < EndedAt + PartyLimits.FreeLog;
+
+		public Dictionary<string, HashSet<string>> Hidden { get; init; } = [];
+
+		public List<Report> Reports { get; init; } = [];
+
+		public bool IsHiddenBy(string playerId, string photoId) =>
+			Hidden.TryGetValue(playerId, out var hidden) && hidden.Contains(photoId);
 	}
 
 	public static string Root => Path.Combine(FileSystem.AppDataDirectory, "fake_server");

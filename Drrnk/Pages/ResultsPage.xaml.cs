@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Drrnk.Server;
@@ -5,12 +6,33 @@ using Drrnk.Server;
 namespace Drrnk.Pages;
 
 // One submitted photo in the results feed. Votes come from the server and change live.
-public class FeedPhoto(string id, string player, string quest, string photo) : INotifyPropertyChanged
+// Mine: this player sent it (they can delete it). Hidden: this player hid or reported it (shown as a small row).
+public class FeedPhoto(string id, string player, string quest, string photo, bool mine) : INotifyPropertyChanged
 {
 	public string Id { get; } = id;
 	public string Player { get; } = player;
 	public string Quest { get; } = quest;
 	public string Photo { get; } = photo;
+	public bool Mine { get; } = mine;
+
+	public bool Hidden { get; private set; }
+	public bool Shown => !Hidden;
+
+	// ⋯ menu: others' photos can always be hidden or reported; your own can be deleted only while voting is open.
+	public bool HasMenu { get; private set; }
+
+	public void SetHidden(bool hidden)
+	{
+		Hidden = hidden;
+		OnPropertyChanged(nameof(Hidden));
+		OnPropertyChanged(nameof(Shown));
+	}
+
+	public void SetMenu(bool votingOpen)
+	{
+		HasMenu = !Mine || votingOpen;
+		OnPropertyChanged(nameof(HasMenu));
+	}
 
 	public int Votes { get; private set; }
 	public bool VotedByMe { get; private set; }
@@ -42,7 +64,7 @@ public class FeedPhoto(string id, string player, string quest, string photo) : I
 public partial class ResultsPage : ContentPage, IQueryAttributable
 {
 	private readonly IPartyService _party = Backend.Party;
-	private readonly List<FeedPhoto> _photos = [];
+	private readonly ObservableCollection<FeedPhoto> _photos = [];
 	private string _partyId = "";
 	private bool _fromLog;
 	private bool _votingOpen;
@@ -59,6 +81,7 @@ public partial class ResultsPage : ContentPage, IQueryAttributable
 	public ResultsPage()
 	{
 		InitializeComponent();
+		BindableLayout.SetItemsSource(Feed, _photos);
 		_party.ResultsChanged += OnResultsChanged;
 	}
 
@@ -101,21 +124,29 @@ public partial class ResultsPage : ContentPage, IQueryAttributable
 	{
 		var players = results.Players.ToDictionary(p => p.Player.Id);
 
-		// The photos don't change after the party, so the feed is built once and then only updated.
-		if (_photos.Count == 0 && results.Photos.Count > 0)
+		_votingOpen = results.VotingOpen;
+
+		// No photos are added after the party, but a player may delete their own: those leave the feed.
+		var ids = results.Photos.Select(p => p.Id).ToHashSet();
+		foreach (var gone in _photos.Where(f => !ids.Contains(f.Id)).ToList())
+			_photos.Remove(gone);
+		if (_photos.Count == 0)
 		{
 			foreach (var p in results.Photos)
-				_photos.Add(new FeedPhoto(p.Id, players.TryGetValue(p.PlayerId, out var owner) ? owner.Player.Name : "Player", p.Quest, p.Photo));
-			BindableLayout.SetItemsSource(Feed, _photos);
+				_photos.Add(new FeedPhoto(p.Id, players.TryGetValue(p.PlayerId, out var owner) ? owner.Player.Name : "Player",
+					p.Quest, p.Photo, p.Mine));
 		}
 		foreach (var p in results.Photos)
 		{
 			var subtitle = players.TryGetValue(p.PlayerId, out var owner) ? Subtitle(owner) : "";
-			_photos.FirstOrDefault(f => f.Id == p.Id)?.Update(p.Votes, p.VotedByMe, subtitle);
+			if (_photos.FirstOrDefault(f => f.Id == p.Id) is not { } photo)
+				continue;
+			photo.Update(p.Votes, p.VotedByMe, subtitle);
+			photo.SetHidden(p.HiddenByMe);
+			photo.SetMenu(_votingOpen);
 		}
 		EmptyLabel.IsVisible = results.Photos.Count == 0;
 
-		_votingOpen = results.VotingOpen;
 		var left = PartyLimits.Left(results.VisibleUntil);
 		WarningLabel.Text = results.InMyLog
 			? $"📖 In your Party Log for {PartyLimits.Describe(PartyLimits.PaidLog)} (gone {left})."
@@ -192,6 +223,81 @@ public partial class ResultsPage : ContentPage, IQueryAttributable
 		catch (PartyException ex)
 		{
 			photo.Toggle();
+			await ShowToast(ex.Message);
+		}
+	}
+
+	// ⋯ on a photo: delete your own (while voting is open), or hide or report someone else's.
+	private async void OnMenuTapped(object? sender, TappedEventArgs e)
+	{
+		if (e.Parameter is not FeedPhoto photo)
+			return;
+		if (photo.Mine)
+		{
+			var choice = await DisplayActionSheetAsync(null, "Cancel", null, "Delete for everyone");
+			if (choice != "Delete for everyone")
+				return;
+			if (!await DisplayAlertAsync("Delete this photo?", "It's deleted for everyone, with its votes. This can't be undone.",
+					"Delete", "Cancel"))
+				return;
+			try
+			{
+				await _party.DeletePhotoAsync(_partyId, photo.Id);
+				_photos.Remove(photo);
+				EmptyLabel.IsVisible = _photos.Count == 0;
+				await ShowToast("Photo deleted");
+			}
+			catch (PartyException ex)
+			{
+				await ShowToast(ex.Message);
+			}
+			return;
+		}
+
+		var action = await DisplayActionSheetAsync(null, "Cancel", null, "Hide photo", "Report photo");
+		if (action == "Hide photo")
+			await Hide(photo, true);
+		else if (action == "Report photo")
+			await Report(photo);
+	}
+
+	private async void OnShowTapped(object? sender, TappedEventArgs e)
+	{
+		if (e.Parameter is FeedPhoto photo)
+			await Hide(photo, false);
+	}
+
+	// Shown at once; put back if the server refuses.
+	private async Task Hide(FeedPhoto photo, bool hide)
+	{
+		photo.SetHidden(hide);
+		try
+		{
+			await _party.HidePhotoAsync(_partyId, photo.Id, hide);
+		}
+		catch (PartyException ex)
+		{
+			photo.SetHidden(!hide);
+			await ShowToast(ex.Message);
+		}
+	}
+
+	private async Task Report(FeedPhoto photo)
+	{
+		var reasons = Enum.GetValues<ReportReason>();
+		var choice = await DisplayActionSheetAsync("Why are you reporting this photo?", "Cancel", null,
+			reasons.Select(ReportReasons.Describe).ToArray());
+		var reason = reasons.Cast<ReportReason?>().FirstOrDefault(r => ReportReasons.Describe(r!.Value) == choice);
+		if (reason is null)
+			return;
+		try
+		{
+			await _party.ReportPhotoAsync(_partyId, photo.Id, reason.Value);
+			photo.SetHidden(true);
+			await ShowToast("Reported. Thanks!");
+		}
+		catch (PartyException ex)
+		{
 			await ShowToast(ex.Message);
 		}
 	}

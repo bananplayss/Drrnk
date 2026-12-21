@@ -193,6 +193,71 @@ public partial class FakePartyService : IPartyService
 		CastVote(party, party.MyId, photoId, vote);
 	}
 
+	public async Task DeletePhotoAsync(string partyId, string photoId)
+	{
+		await Task.Delay(NetworkDelay);
+		var party = Visible(partyId);
+		var photo = PhotoIn(party, photoId);
+		if (photo.PlayerId != party.MyId)
+			throw new PartyException("You can only delete your own photos");
+		if (!party.VotingOpen)
+			throw new PartyException("The results are final");
+
+		party.Submissions.Remove(photo);
+		party.Votes.Remove(photoId);
+		foreach (var hidden in party.Hidden.Values)
+			hidden.Remove(photoId);
+		// Own photos are separate files in the party's folder (only the simulated players share one sample picture).
+		if (File.Exists(photo.Photo) && Path.GetDirectoryName(photo.Photo) == FolderOf(partyId))
+			File.Delete(photo.Photo);
+		Save();
+		ResultsChanged?.Invoke();
+	}
+
+	public async Task HidePhotoAsync(string partyId, string photoId, bool hide)
+	{
+		await Task.Delay(NetworkDelay);
+		var party = Visible(partyId);
+		var photo = PhotoIn(party, photoId);
+		if (photo.PlayerId == party.MyId)
+			throw new PartyException("You can't hide your own photo");
+		SetHidden(party, party.MyId, photoId, hide);
+		Save();
+	}
+
+	public async Task ReportPhotoAsync(string partyId, string photoId, ReportReason reason)
+	{
+		await Task.Delay(NetworkDelay);
+		if (!Enum.IsDefined(reason))
+			throw new PartyException("Pick a reason");
+		var party = Visible(partyId);
+		var photo = PhotoIn(party, photoId);
+		if (photo.PlayerId == party.MyId)
+			throw new PartyException("You can't report your own photo");
+		AddReport(party, party.MyId, photoId, reason);
+		Save();
+	}
+
+	// One report per player and photo (a new one replaces the old reason). Reporting also hides it for the reporter.
+	private static void AddReport(StoredParty party, string reporterId, string photoId, ReportReason reason)
+	{
+		party.Reports.RemoveAll(r => r.PhotoId == photoId && r.ReporterId == reporterId);
+		party.Reports.Add(new Report(photoId, reporterId, reason, DateTimeOffset.UtcNow));
+		SetHidden(party, reporterId, photoId, true);
+	}
+
+	private static void SetHidden(StoredParty party, string playerId, string photoId, bool hide)
+	{
+		var hidden = party.Hidden.TryGetValue(playerId, out var h) ? h : party.Hidden[playerId] = [];
+		if (hide)
+			hidden.Add(photoId);
+		else
+			hidden.Remove(photoId);
+	}
+
+	private static Submission PhotoIn(StoredParty party, string photoId) =>
+		party.Submissions.FirstOrDefault(s => s.Id == photoId) ?? throw new PartyException("This photo doesn't exist");
+
 	public async Task<IReadOnlyList<PartyLogEntry>> GetPartyLogAsync()
 	{
 		await Task.Delay(NetworkDelay);
@@ -217,8 +282,7 @@ public partial class FakePartyService : IPartyService
 
 	private void CastVote(StoredParty party, string voterId, string photoId, bool vote)
 	{
-		if (party.Submissions.All(s => s.Id != photoId))
-			throw new PartyException("This photo doesn't exist");
+		PhotoIn(party, photoId);
 		var voters = party.Votes.TryGetValue(photoId, out var v) ? v : party.Votes[photoId] = [];
 		var changed = vote ? voters.TryAdd(voterId, DateTimeOffset.UtcNow) : voters.Remove(voterId);
 		if (!changed)
@@ -236,7 +300,8 @@ public partial class FakePartyService : IPartyService
 		var photos = party.Submissions
 			.OrderBy(s => s.Time)
 			.Select(s => new ResultPhoto(s.Id, s.PlayerId, s.Quest, s.Photo, s.Time, VotesOn(s.Id),
-				party.Votes.TryGetValue(s.Id, out var v) && v.ContainsKey(party.MyId)))
+				party.Votes.TryGetValue(s.Id, out var v) && v.ContainsKey(party.MyId),
+				Mine: s.PlayerId == party.MyId, HiddenByMe: party.IsHiddenBy(party.MyId, s.Id)))
 			.ToList();
 
 		var ranked = party.Players
@@ -336,6 +401,7 @@ public partial class FakePartyService : IPartyService
 	}
 
 	// After the party: the simulated players like photos now and then, over about 15 seconds.
+	// Debug builds: one of them also reports a photo, so reports can be checked in parties.json.
 	private async Task SimulateVotesAsync(CancellationToken stop)
 	{
 		var party = Parties.FirstOrDefault(p => p.Id == _partyId);
@@ -349,6 +415,15 @@ public partial class FakePartyService : IPartyService
 			var photo = party.Submissions[Random.Shared.Next(party.Submissions.Count)];
 			CastVote(party, voter.Id, photo.Id, vote: true);
 		}
+#if DEBUG
+		var reporter = voters.FirstOrDefault();
+		var reported = party.Submissions.FirstOrDefault(s => s.PlayerId != reporter?.Id);
+		if (reporter is not null && reported is not null)
+		{
+			AddReport(party, reporter.Id, reported.Id, ReportReason.Other);
+			Save();
+		}
+#endif
 	}
 
 	// When the party ends, each simulated player has sent 1 to 3 photos (the same sample picture) during it.

@@ -85,12 +85,28 @@
                        TextColor="#2B2B2B" HorizontalOptions="Center" Margin="0,20,0,0" />
 
                 <!-- Photo feed: double-tap a photo or tap the heart to vote (one vote per photo, as many photos as you like).
-                     ⬇ saves the photo to the gallery (free for everyone). Under each photo: the player, the quest,
-                     and their place (top 3) or title. -->
+                     ⬇ saves the photo to the gallery (free for everyone). ⋯ deletes your own photo, or hides or reports
+                     someone else's. Under each photo: the player, the quest, and their place (top 3) or title.
+                     A photo you hid or reported becomes a small "Photo hidden · Show" row. -->
                 <VerticalStackLayout x:Name="Feed" Spacing="20">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="pages:FeedPhoto">
-                            <VerticalStackLayout Spacing="4">
+                            <Grid>
+                            <Border Style="{StaticResource DarkCard}" StrokeShape="RoundRectangle 14" Padding="16,12"
+                                    IsVisible="{Binding Hidden}">
+                                <Label FontSize="15" TextColor="White">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="Photo hidden · " />
+                                            <Span Text="Show" FontAttributes="Bold" TextDecorations="Underline" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnShowTapped" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding Shown}">
                                 <Grid HeightRequest="220">
                                     <Border StrokeThickness="0" StrokeShape="RoundRectangle 14">
                                         <Image Source="{Binding Photo}" Aspect="AspectFill" />
@@ -124,6 +140,16 @@
                                             <TapGestureRecognizer Tapped="OnDownloadTapped" CommandParameter="{Binding .}" />
                                         </Border.GestureRecognizers>
                                     </Border>
+                                    <!-- Menu: top-right -->
+                                    <Border Style="{StaticResource DarkCard}" StrokeShape="RoundRectangle 20" Padding="0"
+                                            WidthRequest="40" HeightRequest="40" IsVisible="{Binding HasMenu}"
+                                            HorizontalOptions="End" VerticalOptions="Start" Margin="10">
+                                        <Label Text="⋯" FontSize="22" FontAttributes="Bold" TextColor="White"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnMenuTapped" CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
                                     <Grid.GestureRecognizers>
                                         <TapGestureRecognizer NumberOfTapsRequired="2" Tapped="OnPhotoDoubleTapped" CommandParameter="{Binding .}" />
                                     </Grid.GestureRecognizers>
@@ -133,6 +159,7 @@
                                 <Label Text="{Binding Quest}" FontSize="14" TextColor="#2B2B2B" Padding="2,0,0,0" />
                                 <Label Text="{Binding Subtitle}" FontSize="14" TextColor="#6B5444" Padding="2,0,0,0" />
                             </VerticalStackLayout>
+                            </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
