@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 1: Home. Mockup only: no logic, no network. -->
+<!-- Page 1: Home. No network until the player creates or joins a party. -->
 <ContentPage
     x:Class="Drrnk.Pages.HomePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -77,6 +77,14 @@
                 </Grid>
 
             </HorizontalStackLayout>
+
+            <!-- Party Log: finished parties (no design yet; small dark pill) -->
+            <Border Style="{StaticResource DarkCard}" StrokeShape="RoundRectangle 22" Padding="22,10" HorizontalOptions="Center">
+                <Label Text="📖 Party Log" FontFamily="sans-serif" FontAttributes="Bold" FontSize="17" TextColor="White" />
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnPartyLogTapped" />
+                </Border.GestureRecognizers>
+            </Border>
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

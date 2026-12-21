@@ -15,9 +15,9 @@ public partial class HomePage : ContentPage
 		AvatarImage.IsVisible = Profile.Photo is not null;
 	}
 
-	// Mockup navigation only.
 	private async void OnAvatarTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("profile");
 	private async void OnStartTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("setup");
 	private async void OnJoinTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("join");
 	private async void OnBundlesTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("shop");
+	private async void OnPartyLogTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("partylog");
 }

@@ -38,13 +38,23 @@ public class FeedPhoto(string id, string player, string quest, string photo) : I
 }
 
 // Party's End: every photo from the party, live votes, the top 3 on the podium and a title for everyone else.
-// Voting never closes.
-public partial class ResultsPage : ContentPage
+// Opened when a party ends, or from the Party Log. Voting is open while the party exists for everyone (8 hours).
+public partial class ResultsPage : ContentPage, IQueryAttributable
 {
 	private readonly IPartyService _party = Backend.Party;
 	private readonly List<FeedPhoto> _photos = [];
+	private string _partyId = "";
+	private bool _fromLog;
+	private bool _votingOpen;
 	private bool _loading;
 	private bool _reloadPending;
+
+	// "party": the party's id. "from" = "log" when opened from the Party Log (back returns there).
+	public void ApplyQueryAttributes(IDictionary<string, object> query)
+	{
+		_partyId = query.TryGetValue("party", out var id) ? id as string ?? "" : "";
+		_fromLog = query.TryGetValue("from", out var from) && from as string == "log";
+	}
 
 	public ResultsPage()
 	{
@@ -74,7 +84,7 @@ public partial class ResultsPage : ContentPage
 			do
 			{
 				_reloadPending = false;
-				Show(await _party.GetResultsAsync());
+				Show(await _party.GetResultsAsync(_partyId));
 			} while (_reloadPending);
 		}
 		catch (PartyException ex)
@@ -105,9 +115,13 @@ public partial class ResultsPage : ContentPage
 		}
 		EmptyLabel.IsVisible = results.Photos.Count == 0;
 
-		WarningLabel.Text = results.KeptForAWeek
-			? "⚠ This party is deleted 7 days after it ends (Party Log)."
-			: "⚠ This party is deleted 8 hours after it ends.";
+		_votingOpen = results.VotingOpen;
+		var left = PartyLimits.Left(results.VisibleUntil);
+		WarningLabel.Text = results.InMyLog
+			? $"📖 In your Party Log for {PartyLimits.Describe(PartyLimits.PaidLog)} (gone {left})."
+			: $"⚠ This party is deleted {PartyLimits.Describe(PartyLimits.FreeLog)} after it ends (gone {left}).";
+		if (!_votingOpen)
+			WarningLabel.Text += " Voting has closed.";
 
 		ShowPodium(results.Players.Where(p => p.Place > 0).OrderBy(p => p.Place).ToList());
 	}
@@ -141,14 +155,20 @@ public partial class ResultsPage : ContentPage
 
 	private async void OnVoteTapped(object? sender, TappedEventArgs e)
 	{
-		if (e.Parameter is FeedPhoto photo)
-			await Vote(photo, !photo.VotedByMe);
+		if (e.Parameter is not FeedPhoto photo)
+			return;
+		if (!_votingOpen)
+		{
+			await ShowToast("Voting has closed");
+			return;
+		}
+		await Vote(photo, !photo.VotedByMe);
 	}
 
 	// Double-tap only likes (like Instagram); it never takes a vote back. The heart pops either way.
 	private async void OnPhotoDoubleTapped(object? sender, TappedEventArgs e)
 	{
-		if (e.Parameter is not FeedPhoto photo || sender is not Grid card)
+		if (e.Parameter is not FeedPhoto photo || sender is not Grid card || !_votingOpen)
 			return;
 		if (!photo.VotedByMe)
 			_ = Vote(photo, true);
@@ -167,7 +187,7 @@ public partial class ResultsPage : ContentPage
 		photo.Toggle();
 		try
 		{
-			await _party.VoteAsync(photo.Id, vote);
+			await _party.VoteAsync(_partyId, photo.Id, vote);
 		}
 		catch (PartyException ex)
 		{
@@ -193,7 +213,7 @@ public partial class ResultsPage : ContentPage
 		await SavedToast.FadeToAsync(0, 300);
 	}
 
-	// The party is over, so ← and Android back return to Home.
+	// The party is over, so ← and Android back return to Home (or to the Party Log, when opened from there).
 	private async void OnBackTapped(object? sender, TappedEventArgs e) => await GoHome();
 
 	protected override bool OnBackButtonPressed()
@@ -205,6 +225,6 @@ public partial class ResultsPage : ContentPage
 	private async Task GoHome()
 	{
 		_party.ResultsChanged -= OnResultsChanged;
-		await Shell.Current.GoToAsync("//home");
+		await Shell.Current.GoToAsync(_fromLog ? ".." : "//home");
 	}
 }

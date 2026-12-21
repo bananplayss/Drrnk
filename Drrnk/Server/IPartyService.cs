@@ -37,14 +37,18 @@ public interface IPartyService
 	// The caller deletes the phone's copy once this succeeds.
 	Task SubmitPhotoAsync(string quest, DateTimeOffset questTime, string photoPath);
 
-	// Host only.
+	// Host only. The party also ends by itself PartyLimits.AutoEnd (24 hours) after it starts.
 	Task EndPartyAsync();
 
-	// After the party ends. Refused for players who left early.
-	Task<PartyResults> GetResultsAsync();
+	// A finished party's results. Refused for players who left early, and once the party is gone from their log.
+	Task<PartyResults> GetResultsAsync(string partyId);
 
 	// Like (true) or take back the like (false) on a photo. One vote per photo; own photos allowed.
-	Task VoteAsync(string photoId, bool vote);
+	// Open for the first 8 hours after the party ends.
+	Task VoteAsync(string partyId, string photoId, bool vote);
+
+	// This player's finished parties, newest first: for 8 hours after each ends, or 30 days with Party Log.
+	Task<IReadOnlyList<PartyLogEntry>> GetPartyLogAsync();
 
 	// Someone joined, left or changed their profile.
 	event Action? PlayersChanged;
@@ -54,6 +58,7 @@ public interface IPartyService
 
 	event Action? PartyStarted;
 
+	// The host ended the party, or 24 hours passed.
 	event Action? PartyEnded;
 
 	// Someone voted or took a vote back: get the results again.

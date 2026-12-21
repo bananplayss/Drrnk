@@ -54,7 +54,7 @@ public record PlayerInfo(string Name, string? Photo, int Parties, OwnedPacks Pac
 // Icons: gear = host; dice = All-in (it includes the other two, so only the dice shows); crown = VIP Pack; book = Party Log.
 public record PartyPlayer(string Id, PlayerInfo Info, bool IsHost)
 {
-	public string Name => Info.Name == "" ? "Player" : Info.Name;
+	public string Name => Info.Name != "" ? Info.Name : IsHost ? "Host" : "Player";
 	public string? Photo => Info.Photo;
 	public bool HasPhoto => Info.Photo is not null;
 	public string Initial => Profile.Initial(Name);
@@ -77,7 +77,8 @@ public record QuestSuggestion(string Id, string Player, string? Avatar, string T
 public record PartyStart(DateTimeOffset Time, int Seed, IReadOnlyList<string> CustomQuests);
 
 // The party as the server shares it with everyone in it. Start is null until the party starts.
-public record PartyState(string Code, PartySettings Settings, IReadOnlyList<PartyPlayer> Players, PartyStart? Start)
+// Id stays the same forever (the Party Log uses it); the 5-digit code is only for joining.
+public record PartyState(string Id, string Code, PartySettings Settings, IReadOnlyList<PartyPlayer> Players, PartyStart? Start)
 {
 	public bool Started => Start is not null;
 }
@@ -101,5 +102,55 @@ public record ResultPhoto(string Id, string PlayerId, string Quest, string Photo
 public record ResultPlayer(PartyPlayer Player, int Votes, int Place, string? Title);
 
 // The results as the server shares them. They change live with every vote.
-// KeptForAWeek: the host owns Party Log (or All-in), so the party is kept 7 days instead of 8 hours.
-public record PartyResults(IReadOnlyList<ResultPhoto> Photos, IReadOnlyList<ResultPlayer> Players, bool KeptForAWeek);
+// VisibleUntil: when the party disappears for this player (8 hours after the end, or 30 days with Party Log).
+// Voting is open for the first 8 hours, while the party exists for everyone.
+public record PartyResults(IReadOnlyList<ResultPhoto> Photos, IReadOnlyList<ResultPlayer> Players,
+	DateTimeOffset EndedAt, DateTimeOffset VisibleUntil, bool VotingOpen)
+{
+	public bool InMyLog => VisibleUntil > EndedAt + PartyLimits.FreeLog;
+}
+
+// One finished party in this player's Party Log.
+public record PartyLogEntry(string Id, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int Players, int Photos, DateTimeOffset VisibleUntil);
+
+// How long things last. Debug builds have a switch in the Shop that makes them short, for testing.
+public static class PartyLimits
+{
+	// A party ends by itself this long after it starts.
+	public static TimeSpan AutoEnd => Short ? TimeSpan.FromMinutes(3) : TimeSpan.FromHours(24);
+
+	// After the end, every player who stayed can see the party (and vote) this long; then it's deleted.
+	public static TimeSpan FreeLog => Short ? TimeSpan.FromMinutes(5) : TimeSpan.FromHours(8);
+
+	// Party Log owners keep it in their log this long after the end.
+	public static TimeSpan PaidLog => Short ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(30);
+
+	// "8 hours", "30 days", "5 minutes": for texts that state a rule.
+	public static string Describe(TimeSpan length) =>
+		length.TotalDays >= 2 ? $"{length.TotalDays:0} days"
+		: length.TotalHours >= 2 ? $"{length.TotalHours:0} hours"
+		: $"{length.TotalMinutes:0} minutes";
+
+	// "in 5 h", "in 29 days", "in 3 min": for how long is left.
+	public static string Left(DateTimeOffset until)
+	{
+		var left = until - DateTimeOffset.UtcNow;
+		if (left <= TimeSpan.Zero)
+			return "now";
+		return left.TotalDays >= 2 ? $"in {(int)left.TotalDays} days"
+			: left.TotalHours >= 1 ? $"in {(int)left.TotalHours} h"
+			: $"in {Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))} min";
+	}
+
+#if DEBUG
+	private const string ShortKey = "debug_short_limits";
+
+	public static bool Short
+	{
+		get => Preferences.Default.Get(ShortKey, false);
+		set => Preferences.Default.Set(ShortKey, value);
+	}
+#else
+	public static bool Short => false;
+#endif
+}

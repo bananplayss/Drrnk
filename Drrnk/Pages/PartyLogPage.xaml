@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Party Log: this player's finished parties, newest first. No design exists; it reuses existing styles.
+     Everyone sees a party for 8 hours after it ends; Party Log owners keep it 30 days. -->
+<ContentPage
+    x:Class="Drrnk.Pages.PartyLogPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Drrnk.Pages"
+    x:DataType="pages:PartyLogPage"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#E7CDB2">
+
+    <Grid>
+        <Image Source="bg_main.png" Aspect="AspectFill" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="16" Padding="20,48,20,24">
+                <Label Text="Party Log" FontSize="36" FontFamily="sans-serif" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.Shadow>
+                        <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
+                    </Label.Shadow>
+                </Label>
+
+                <Label x:Name="InfoLabel" FontSize="14" TextColor="#5A4A3C" HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label x:Name="EmptyLabel" IsVisible="False" Text="No parties yet. Parties you stay until the end show up here."
+                       FontSize="15" TextColor="#2B2B2B" HorizontalOptions="Center" HorizontalTextAlignment="Center" Margin="0,20,0,0" />
+
+                <!-- One card per party: tap to open its results -->
+                <VerticalStackLayout x:Name="List" Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:LogRow">
+                            <Border Style="{StaticResource DarkCard}" Padding="16,12">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Date}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White" />
+                                    <Label Text="{Binding Counts}" FontSize="14" TextColor="#E0E0E0" />
+                                    <Label Text="{Binding Gone}" FontSize="13" TextColor="#FFD28A" />
+                                </VerticalStackLayout>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnPartyTapped" CommandParameter="{Binding Id}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Back: small ← in the top-left corner -->
+        <Border Style="{StaticResource BackArrow}">
+            <Label Style="{StaticResource BackArrowText}" />
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackTapped" />
+            </Border.GestureRecognizers>
+        </Border>
+    </Grid>
+</ContentPage>

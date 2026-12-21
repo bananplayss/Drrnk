@@ -15,5 +15,6 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute("profile", typeof(Pages.ProfilePage));
 		Routing.RegisterRoute("customquests", typeof(Pages.CustomQuestsPage));
 		Routing.RegisterRoute("partysettings", typeof(Pages.PartySettingsPage));
+		Routing.RegisterRoute("partylog", typeof(Pages.PartyLogPage));
 	}
 }

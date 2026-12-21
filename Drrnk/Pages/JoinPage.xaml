@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 4: Join party. Mockup only: no network, the code is not checked. -->
+<!-- Page 4: Join party. Joining is the first time the app talks to the party server. -->
 <ContentPage
     x:Class="Drrnk.Pages.JoinPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"

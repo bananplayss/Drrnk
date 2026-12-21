@@ -16,6 +16,13 @@ public partial class App : Application
 		// Not in the constructor: a quest alarm also starts the app in the background, without a window,
 		// and cancelling there would wipe the party's remaining notifications.
 		Quests.QuestNotifications.CancelAll();
-		return new Window(new AppShell());
+		var window = new Window(new AppShell());
+		window.Stopped += (_, _) => InBackground = true;
+		window.Resumed += (_, _) => InBackground = false;
+		window.Activated += (_, _) => InBackground = false;
+		return window;
 	}
+
+	// The app isn't on screen. Used to decide whether "the party is over" needs a notification.
+	public static bool InBackground { get; private set; }
 }

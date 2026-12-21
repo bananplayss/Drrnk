@@ -12,6 +12,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 	private readonly PlayerQuests _quests;
 	private readonly IDispatcherTimer _timer;
 
+	private readonly string _partyId;
 	private bool _isHost;
 	private int _number = -1;       // the quest running now (0 = the first one, right at the start)
 	private bool _skipped;          // each player can skip one quest per party
@@ -35,7 +36,8 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		_timer.Tick += (_, _) => Tick();
 		Tick();
 
-		_ = QuestNotifications.ScheduleAsync(_schedule, _number);
+		_partyId = party.Id;
+		_ = QuestNotifications.ScheduleAsync(_schedule, _number, start.Time + PartyLimits.AutoEnd);
 		_party.PartyEnded += OnPartyEnded;
 	}
 
@@ -190,8 +192,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		_busy = true;
 		try
 		{
-			await _party.EndPartyAsync(); // PartyEnded stops the quests
-			await Shell.Current.GoToAsync("results");
+			await _party.EndPartyAsync(); // PartyEnded stops the quests and opens the results
 		}
 		catch (PartyException ex)
 		{
@@ -203,12 +204,14 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		}
 	}
 
-	// The party ended: no more quests. Players move to the results; the host gets there from End party.
+	// The party ended (the host ended it, or 24 hours passed): no more quests, everyone moves to the results.
+	// If the app isn't on screen, a notification says so. (The real app gets it from the server through Firebase.)
 	private async void OnPartyEnded()
 	{
 		StopQuests();
-		if (!_isHost)
-			await Shell.Current.GoToAsync("results");
+		if (App.InBackground)
+			await QuestNotifications.ShowPartyEndedAsync();
+		await Shell.Current.GoToAsync("results", new Dictionary<string, object> { ["party"] = _partyId });
 	}
 
 	// Android back doesn't go back to the lobby: it asks to end the party (host) or leave it (player).

@@ -5,7 +5,7 @@ public record ShopPack(string Name, string Icon, string Price, string[] Includes
 
 public partial class ShopPage : ContentPage
 {
-	// Prices are placeholders from the mockup. Unlimited players is free for everyone, so it is not a pack.
+	// Prices are placeholders ($4.99 from the mockup). Unlimited players is free for everyone, so it is not a pack.
 	private static readonly ShopPack[] AllPacks =
 	[
 		new("VIP Pack", "icon_pack_crown.png", "$4.99",
@@ -14,8 +14,8 @@ public partial class ShopPage : ContentPage
 		]),
 		new("Party Log", "icon_pack_log.png", "$4.99",
 		[
-			"Keep the party history and photos for 7 days instead of 8 hours",
-			"Save the party photos to your phone",
+			"Keep your parties in your Party Log for 30 days instead of 8 hours",
+			"Everyone can save photos for free; this keeps the whole party",
 		]),
 		new("All-in + Custom Slots", "icon_pack_dice.png", "$4.99",
 		[
@@ -34,6 +34,7 @@ public partial class ShopPage : ContentPage
 		DebugVip.IsToggled = owned.Vip;
 		DebugLog.IsToggled = owned.Log;
 		DebugAllIn.IsToggled = owned.AllIn;
+		DebugShort.IsToggled = Server.PartyLimits.Short;
 		DebugPanel.IsVisible = true;
 #endif
 	}
@@ -46,6 +47,14 @@ public partial class ShopPage : ContentPage
 #endif
 	}
 
+	// Debug builds only: short auto-end and Party Log times, for testing.
+	private void OnDebugShortToggled(object? sender, ToggledEventArgs e)
+	{
+#if DEBUG
+		Server.PartyLimits.Short = e.Value;
+#endif
+	}
+
 	private void OnPackTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is not ShopPack pack)
@@ -54,7 +63,7 @@ public partial class ShopPage : ContentPage
 		DetailsIcon.Source = pack.Icon;
 		DetailsName.Text = pack.Name;
 		BindableLayout.SetItemsSource(DetailsIncludes, pack.Includes);
-		// No payment code in the mockup (Google Play Billing is out of scope until approved).
+		// No payment code yet (Google Play Billing is out of scope until approved).
 		DetailsBuy.Text = $"Buy {pack.Price} · coming soon";
 		DetailsOverlay.IsVisible = true;
 	}

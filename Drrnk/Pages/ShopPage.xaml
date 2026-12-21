@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 7: Party's Bundles (shop). Mockup only: no payment code, nothing is unlocked. -->
+<!-- Page 7: Party's Bundles (shop). No payment code yet: Buy is disabled ("coming soon"). -->
 <ContentPage
     x:Class="Drrnk.Pages.ShopPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -37,6 +37,11 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="All-in + Custom Slots" FontSize="15" TextColor="White" VerticalOptions="Center" />
                             <Switch Grid.Column="1" x:Name="DebugAllIn" OnColor="#7FE3A9" Toggled="OnDebugToggled" />
+                        </Grid>
+                        <Label Text="Debug: short time limits" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White" Margin="0,8,0,0" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Auto-end 3 min · log 5 min / 15 min" FontSize="15" TextColor="White" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" x:Name="DebugShort" OnColor="#7FE3A9" Toggled="OnDebugShortToggled" />
                         </Grid>
                     </VerticalStackLayout>
                 </Border>
