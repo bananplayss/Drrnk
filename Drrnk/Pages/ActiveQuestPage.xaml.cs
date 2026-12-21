@@ -13,6 +13,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 	private readonly IDispatcherTimer _timer;
 
 	private readonly string _partyId;
+	private readonly DateTimeOffset _endsAt; // the automatic end, 24 hours after the start
 	private bool _isHost;
 	private int _number = -1;       // the quest running now (0 = the first one, right at the start)
 	private bool _skipped;          // each player can skip one quest per party
@@ -20,6 +21,8 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 	private string? _photo;         // the taken photo, in the app's temporary folder until it's submitted
 	private bool _busy;
 	private bool _stopped;          // the party ended or the player left
+	private int _doneNumber = -1;   // the last quest a photo was sent for (saved, like the skip, for reopening the app)
+	private string? _lastQuest;
 
 	public ActiveQuestPage()
 	{
@@ -30,13 +33,29 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		_schedule = new QuestSchedule(start.Time, party.Settings.Interval, start.Seed);
 		var pool = QuestPool.For(party.Settings, start.CustomQuests);
 		_quests = new PlayerQuests(pool, start.Seed, _party.MyId ?? "");
+		_partyId = party.Id;
+		_endsAt = start.Time + PartyLimits.AutoEnd;
+
+		// Back in the party after the app was closed: the skip and the sent photo are remembered.
+		var saved = RunningParty.Get();
+		if (saved?.PartyId == party.Id)
+		{
+			_skipped = saved.Skipped;
+			_doneNumber = saved.DoneNumber;
+			_lastQuest = saved.LastQuest;
+		}
 
 		_timer = Dispatcher.CreateTimer();
 		_timer.Interval = TimeSpan.FromSeconds(1);
 		_timer.Tick += (_, _) => Tick();
 		Tick();
+		if (_lastQuest is not null)
+		{
+			LastQuestLabel.Text = $"Last quest ✓  {_lastQuest}";
+			LastQuestLabel.IsVisible = true;
+		}
+		SaveState();
 
-		_partyId = party.Id;
 		_ = QuestNotifications.ScheduleAsync(_schedule, _number, start.Time + PartyLimits.AutoEnd);
 		_party.PartyEnded += OnPartyEnded;
 	}
@@ -73,7 +92,11 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		if (number != _number)
 			ShowQuest(number);
 
-		var left = _schedule.TimeOf(number + 1) - now;
+		// The last quest: the party ends before another one would come, so Party Time counts down to the end.
+		var next = _schedule.TimeOf(number + 1);
+		var last = next >= _endsAt;
+		PartyEndsLabel.IsVisible = last;
+		var left = (last ? _endsAt : next) - now;
 		PartyTimeLabel.Text = TimeSpan.FromSeconds(Math.Ceiling(Math.Max(0, left.TotalSeconds))).ToString(@"hh\:mm\:ss");
 	}
 
@@ -84,12 +107,14 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 	private void ShowQuest(int number)
 	{
 		_number = number;
-		_done = false;
+		_done = number == _doneNumber;
 		DiscardPhoto();
 		QuestLabel.Text = CurrentQuest;
-		DoneLabel.IsVisible = false;
+		DoneLabel.IsVisible = _done;
 		ShowSkip();
 	}
+
+	private void SaveState() => RunningParty.Save(new RunningPartyInfo(_partyId, _party.MyId ?? "", _skipped, _doneNumber, _lastQuest));
 
 	private void ShowSkip()
 	{
@@ -105,6 +130,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		if (_skipped || _done || _busy)
 			return;
 		_skipped = true;
+		SaveState();
 		DiscardPhoto();
 		QuestLabel.Text = CurrentQuest;
 		ShowSkip();
@@ -155,6 +181,9 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 			_photo = null;
 			LastQuestLabel.Text = $"Last quest ✓  {quest}";
 			LastQuestLabel.IsVisible = true;
+			_doneNumber = number;
+			_lastQuest = quest;
+			SaveState();
 			// It was sent for this quest even if the next one arrived meanwhile; then the new quest is already showing.
 			if (number == _number)
 			{
@@ -254,5 +283,6 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		_timer.Stop();
 		DiscardPhoto();
 		QuestNotifications.CancelAll();
+		RunningParty.Clear();
 	}
 }

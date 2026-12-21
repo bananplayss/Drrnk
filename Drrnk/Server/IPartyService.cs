@@ -37,6 +37,10 @@ public interface IPartyService
 	// The caller deletes the phone's copy once this succeeds.
 	Task SubmitPhotoAsync(string quest, DateTimeOffset questTime, string photoPath);
 
+	// Returns to a running party after the app was closed: the party this player is in, or null if it ended
+	// (its results may still be open) or doesn't exist.
+	Task<PartyState?> ReconnectAsync(string partyId, string myId);
+
 	// Host only. The party also ends by itself PartyLimits.AutoEnd (24 hours) after it starts.
 	Task EndPartyAsync();
 

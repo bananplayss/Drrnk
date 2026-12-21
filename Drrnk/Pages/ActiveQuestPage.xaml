@@ -19,6 +19,9 @@
                     <Label x:Name="PartyTimeLabel" FontFamily="sans-serif" FontAttributes="Bold"
                            FontSize="18" TextColor="#2B2B2B" VerticalOptions="Center" Margin="183,0,0,2" />
                 </Grid>
+                <!-- Shown during the last quest: the party ends (after 24 hours) before another quest would come -->
+                <Label x:Name="PartyEndsLabel" IsVisible="False" Text="Last quest: the party ends when the timer runs out."
+                       FontSize="14" TextColor="#6B5444" HorizontalOptions="Center" Margin="0,-10,0,0" />
 
                 <!-- Quest picture (358x162, placeholder art) -->
                 <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="166">

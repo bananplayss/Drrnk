@@ -102,6 +102,7 @@ public partial class FakePartyService : IPartyService
 		if (index < 0)
 			throw new PartyException("You're not in a party");
 		_players[index] = _players[index] with { Info = me };
+		SaveRunningParty();
 		PlayersChanged?.Invoke();
 	}
 
@@ -163,6 +164,49 @@ public partial class FakePartyService : IPartyService
 		var copy = Path.Combine(Folder, $"{Guid.NewGuid():N}.jpg");
 		File.Copy(photoPath, copy);
 		_submissions.Add(new Submission(NewId(), MyId!, quest.Trim(), copy, questTime, now));
+		SaveRunningParty();
+	}
+
+	public async Task<PartyState?> ReconnectAsync(string partyId, string myId)
+	{
+		await Task.Delay(NetworkDelay);
+		// The app's window was recreated but the app kept running: the party is still in memory.
+		if (_partyId == partyId && MyId == myId && _start is not null)
+			return _ended ? null : Current;
+
+		var running = LoadRunning();
+		if (running is null || running.Id != partyId || running.MyId != myId)
+			return null;
+
+		Reset();
+		_partyId = running.Id;
+		_code = running.Code;
+		_settings = running.Settings;
+		_start = running.Start;
+		_isHost = running.IsHost;
+		MyId = running.MyId;
+		_players.AddRange(running.Players);
+		_submissions.AddRange(running.Submissions);
+		SaveRunningParty(); // Reset removed the saved copy
+
+		// It may have ended while the app was closed (the prototype's server can't run then).
+		var endsAt = _start.Time + PartyLimits.AutoEnd;
+#if DEBUG
+		if (!_isHost && SimHostEnd < PartyLimits.AutoEnd)
+			endsAt = _start.Time + SimHostEnd;
+#endif
+		if (DateTimeOffset.UtcNow >= endsAt)
+		{
+			EndNow(endsAt);
+			StartSimulation(SimulateVotesAsync);
+			return null;
+		}
+		StartAutoEnd(_start.Time + PartyLimits.AutoEnd);
+#if DEBUG
+		if (!_isHost)
+			StartSimulation(stop => SimulateHostEndAsync(endsAt, stop));
+#endif
+		return Current;
 	}
 
 	private string Folder => FolderOf(_partyId!);
@@ -393,12 +437,23 @@ public partial class FakePartyService : IPartyService
 		StartNow([]);
 
 #if DEBUG
-		// Debug builds only: the simulated host ends the party after 3 minutes, so the player's results can be tested.
-		await Task.Delay(TimeSpan.FromMinutes(3), stop);
-		if (EndNow())
-			await SimulateVotesAsync(stop);
+		await SimulateHostEndAsync(_start!.Time + SimHostEnd, stop);
 #endif
 	}
+
+#if DEBUG
+	// Debug builds only: the simulated host ends a joined party after 3 minutes, so the player's results can be tested.
+	private static readonly TimeSpan SimHostEnd = TimeSpan.FromMinutes(3);
+
+	private async Task SimulateHostEndAsync(DateTimeOffset at, CancellationToken stop)
+	{
+		var wait = at - DateTimeOffset.UtcNow;
+		if (wait > TimeSpan.Zero)
+			await Task.Delay(wait, stop);
+		if (EndNow())
+			await SimulateVotesAsync(stop);
+	}
+#endif
 
 	// After the party: the simulated players like photos now and then, over about 15 seconds.
 	// Debug builds: one of them also reports a photo, so reports can be checked in parties.json.
@@ -501,6 +556,7 @@ public partial class FakePartyService : IPartyService
 		_start = new PartyStart(DateTimeOffset.UtcNow, Random.Shared.Next(), customQuests);
 		_suggestions.Clear(); // suggestions are lobby-only
 		StartAutoEnd(_start.Time + PartyLimits.AutoEnd);
+		SaveRunningParty();
 		PartyStarted?.Invoke();
 	}
 
@@ -525,14 +581,15 @@ public partial class FakePartyService : IPartyService
 	}
 
 	// Ends the party once: the simulated players' photos are added and the party moves to the Party Log.
+	// at: when it ended, if that was earlier than now (it ended while the app was closed).
 	// Returns false if it had already ended.
-	private bool EndNow()
+	private bool EndNow(DateTimeOffset? at = null)
 	{
 		if (_ended || _partyId is null || _start is null)
 			return false;
 		_ended = true;
 		_autoEnd?.Cancel();
-		var endedAt = DateTimeOffset.UtcNow;
+		var endedAt = at ?? DateTimeOffset.UtcNow;
 		AddSimulatedPhotos(endedAt);
 
 		// Profile photos are copied with the party, like the real server keeps the uploaded ones.
@@ -547,12 +604,23 @@ public partial class FakePartyService : IPartyService
 
 		Parties.Add(new StoredParty(_partyId, _code!, _settings!, _start, endedAt, MyId!, players, _submissions.ToList(), []));
 		Save();
+		SaveRunning(null);
 		PartyEnded?.Invoke();
 		return true;
 	}
 
+	// The running party is saved after every change, so it survives the app being closed.
+	private void SaveRunningParty()
+	{
+		if (_start is null || _ended)
+			return;
+		SaveRunning(new RunningStored(_partyId!, _code!, _settings!, _start, MyId!, _isHost, _players.ToList(), _submissions.ToList()));
+	}
+
+	// Leaves whatever party this phone was in, also the saved one.
 	private void Reset()
 	{
+		SaveRunning(null);
 		_simulation?.Cancel();
 		_simulation = null;
 		_autoEnd?.Cancel();

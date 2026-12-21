@@ -44,9 +44,49 @@ public static class FakeStore
 			Hidden.TryGetValue(playerId, out var hidden) && hidden.Contains(photoId);
 	}
 
+	// The party running now, saved so it survives the app being closed. Only one, and only once it has started:
+	// a party still in the lobby isn't saved (the host creates it again).
+	public record RunningStored(
+		string Id,
+		string Code,
+		PartySettings Settings,
+		PartyStart Start,
+		string MyId,
+		bool IsHost,
+		List<PartyPlayer> Players,
+		List<Submission> Submissions);
+
 	public static string Root => Path.Combine(FileSystem.AppDataDirectory, "fake_server");
 
 	private static string FilePath => Path.Combine(Root, "parties.json");
+
+	private static string RunningPath => Path.Combine(Root, "running.json");
+
+	public static RunningStored? LoadRunning()
+	{
+		try
+		{
+			if (File.Exists(RunningPath))
+				return JsonSerializer.Deserialize<RunningStored>(File.ReadAllText(RunningPath));
+		}
+		catch (Exception)
+		{
+			// Unreadable file: no running party (prototype data only).
+		}
+		return null;
+	}
+
+	// Null removes it (the party ended or was left).
+	public static void SaveRunning(RunningStored? running)
+	{
+		if (running is null)
+		{
+			File.Delete(RunningPath);
+			return;
+		}
+		Directory.CreateDirectory(Root);
+		File.WriteAllText(RunningPath, JsonSerializer.Serialize(running));
+	}
 
 	private static List<StoredParty>? _parties;
 
@@ -79,20 +119,26 @@ public static class FakeStore
 		return folder;
 	}
 
-	// The cleanup job: deletes parties (and their photos) the server no longer keeps.
+	// The cleanup job: deletes parties (and their photos) the server no longer keeps,
+	// and photo folders of parties that never ended (left, or lost before P8 saved running parties).
 	public static void Cleanup()
 	{
 		var now = DateTimeOffset.UtcNow;
 		var gone = Parties.Where(p => p.KeptUntil <= now).ToList();
-		if (gone.Count == 0)
-			return;
 		foreach (var party in gone)
-		{
 			Parties.Remove(party);
-			var folder = Path.Combine(Root, party.Id);
-			if (Directory.Exists(folder))
+		if (gone.Count > 0)
+			Save();
+
+		if (!Directory.Exists(Root))
+			return;
+		var keep = Parties.Select(p => p.Id).ToHashSet();
+		if (LoadRunning() is { } running)
+			keep.Add(running.Id);
+		foreach (var folder in Directory.GetDirectories(Root))
+		{
+			if (!keep.Contains(Path.GetFileName(folder)))
 				Directory.Delete(folder, recursive: true);
 		}
-		Save();
 	}
 }
