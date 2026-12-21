@@ -33,11 +33,18 @@ public interface IPartyService
 	// The server shares them in PartyState.Start, with the start time and the seed.
 	Task StartPartyAsync(IReadOnlyList<string> customQuests);
 
-	// Sends a quest photo. The caller deletes the phone's copy once this succeeds.
-	Task SubmitPhotoAsync(string quest, string photoPath);
+	// Sends a quest photo. questTime: when the quest arrived (for the Speed Demon title).
+	// The caller deletes the phone's copy once this succeeds.
+	Task SubmitPhotoAsync(string quest, DateTimeOffset questTime, string photoPath);
 
 	// Host only.
 	Task EndPartyAsync();
+
+	// After the party ends. Refused for players who left early.
+	Task<PartyResults> GetResultsAsync();
+
+	// Like (true) or take back the like (false) on a photo. One vote per photo; own photos allowed.
+	Task VoteAsync(string photoId, bool vote);
 
 	// Someone joined, left or changed their profile.
 	event Action? PlayersChanged;
@@ -48,6 +55,9 @@ public interface IPartyService
 	event Action? PartyStarted;
 
 	event Action? PartyEnded;
+
+	// Someone voted or took a vote back: get the results again.
+	event Action? ResultsChanged;
 }
 
 // The one party service the app uses. For now it's the fake, in-app server.

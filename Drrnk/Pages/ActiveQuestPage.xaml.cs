@@ -148,7 +148,7 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		var quest = QuestLabel.Text;
 		try
 		{
-			await _party.SubmitPhotoAsync(quest, _photo);
+			await _party.SubmitPhotoAsync(quest, _schedule.TimeOf(number), _photo);
 			Camera.Delete(_photo);
 			_photo = null;
 			LastQuestLabel.Text = $"Last quest ✓  {quest}";
@@ -180,8 +180,10 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 		PhotoPreview.IsVisible = _photo is not null;
 	}
 
-	// Host: ends the party for everyone; voting opens. (Results still show sample data until P5.)
-	private async void OnEndPartyTapped(object? sender, TappedEventArgs e)
+	// Host: ends the party for everyone; voting opens.
+	private async void OnEndPartyTapped(object? sender, TappedEventArgs e) => await EndParty();
+
+	private async Task EndParty()
 	{
 		if (_busy)
 			return;
@@ -209,8 +211,30 @@ public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 			await Shell.Current.GoToAsync("results");
 	}
 
+	// Android back doesn't go back to the lobby: it asks to end the party (host) or leave it (player).
+	protected override bool OnBackButtonPressed()
+	{
+		Dispatcher.Dispatch(async () =>
+		{
+			if (_busy || _stopped)
+				return;
+			var ok = _isHost
+				? await DisplayAlertAsync("End party?", "The party ends for everyone and voting opens.", "End party", "Cancel")
+				: await DisplayAlertAsync("Leave party?", "You won't get more quests or see the results.", "Leave", "Cancel");
+			if (!ok)
+				return;
+			if (_isHost)
+				await EndParty();
+			else
+				await Leave();
+		});
+		return true;
+	}
+
 	// Player: leaves the party. Players who leave early don't see the results.
-	private async void OnLeaveTapped(object? sender, TappedEventArgs e)
+	private async void OnLeaveTapped(object? sender, TappedEventArgs e) => await Leave();
+
+	private async Task Leave()
 	{
 		if (_busy)
 			return;

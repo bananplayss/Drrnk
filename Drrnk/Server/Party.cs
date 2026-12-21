@@ -91,3 +91,15 @@ public static class NextParty
 	// so without it the party is created with suggestions off.
 	public static bool AllowSuggestions { get; set; } = true;
 }
+
+// --- After the party: voting and results ---
+
+// One photo in the results feed. VotedByMe: this phone's player liked it.
+public record ResultPhoto(string Id, string PlayerId, string Quest, string Photo, DateTimeOffset Time, int Votes, bool VotedByMe);
+
+// A player in the results. Place is 1 to 3 for the top 3 (by total votes on their photos), otherwise 0 and a title.
+public record ResultPlayer(PartyPlayer Player, int Votes, int Place, string? Title);
+
+// The results as the server shares them. They change live with every vote.
+// KeptForAWeek: the host owns Party Log (or All-in), so the party is kept 7 days instead of 8 hours.
+public record PartyResults(IReadOnlyList<ResultPhoto> Photos, IReadOnlyList<ResultPlayer> Players, bool KeptForAWeek);

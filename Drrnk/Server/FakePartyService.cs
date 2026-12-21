@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Drrnk.Quests;
 
 namespace Drrnk.Server;
 
@@ -17,6 +18,15 @@ public partial class FakePartyService : IPartyService
 	private string? _code;
 	private PartyStart? _start;
 	private bool _ended;
+	private DateTimeOffset _endedAt;
+
+	// A sent quest photo, kept as a file in the fake server's folder.
+	private record Submission(string Id, string PlayerId, string Quest, string Photo, DateTimeOffset QuestTime, DateTimeOffset Time);
+
+	private readonly List<Submission> _submissions = [];
+
+	// Votes: photo id → (voter id → when they voted).
+	private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _votes = [];
 	private bool _isHost;
 	private CancellationTokenSource? _simulation;
 
@@ -32,6 +42,7 @@ public partial class FakePartyService : IPartyService
 	public event Action? SuggestionsChanged;
 	public event Action? PartyStarted;
 	public event Action? PartyEnded;
+	public event Action? ResultsChanged;
 
 	public async Task<PartyState> CreatePartyAsync(PartySettings settings, PlayerInfo me)
 	{
@@ -135,7 +146,7 @@ public partial class FakePartyService : IPartyService
 		StartNow(_settings.UseCustomQuests ? customQuests.ToList() : []);
 	}
 
-	public async Task SubmitPhotoAsync(string quest, string photoPath)
+	public async Task SubmitPhotoAsync(string quest, DateTimeOffset questTime, string photoPath)
 	{
 		await Task.Delay(NetworkDelay);
 		if (_code is null || _start is null || _ended)
@@ -145,19 +156,108 @@ public partial class FakePartyService : IPartyService
 		if (!File.Exists(photoPath) || Path.GetExtension(photoPath) != ".jpg")
 			throw new PartyException("A quest needs a photo");
 
+		var now = DateTimeOffset.UtcNow;
+		if (questTime < _start.Time || questTime > now)
+			throw new PartyException("Invalid quest time");
+
 		// "Upload": the fake server keeps its copy in its own folder, like files on the real server's disk.
-		var folder = Path.Combine(FileSystem.AppDataDirectory, "fake_server", _code);
-		Directory.CreateDirectory(folder);
-		File.Copy(photoPath, Path.Combine(folder, $"{Guid.NewGuid():N}.jpg"));
+		var copy = Path.Combine(Folder, $"{Guid.NewGuid():N}.jpg");
+		File.Copy(photoPath, copy);
+		_submissions.Add(new Submission(NewId(), MyId!, quest.Trim(), copy, questTime, now));
+	}
+
+	private string Folder
+	{
+		get
+		{
+			var folder = Path.Combine(FileSystem.AppDataDirectory, "fake_server", _code!);
+			Directory.CreateDirectory(folder);
+			return folder;
+		}
 	}
 
 	public async Task EndPartyAsync()
 	{
 		await Task.Delay(NetworkDelay);
 		CheckHost();
+		if (_ended)
+			return;
 		_simulation?.Cancel();
-		_ended = true;
-		PartyEnded?.Invoke();
+		EndNow();
+		StartSimulation(SimulateVotesAsync);
+	}
+
+	public async Task<PartyResults> GetResultsAsync()
+	{
+		await Task.Delay(NetworkDelay);
+		if (MyId is null)
+			throw new PartyException("You left the party");
+		if (!_ended)
+			throw new PartyException("The party hasn't ended yet");
+		return BuildResults();
+	}
+
+	public async Task VoteAsync(string photoId, bool vote)
+	{
+		await Task.Delay(NetworkDelay);
+		if (MyId is null || !_ended)
+			throw new PartyException("Voting opens when the party ends");
+		CastVote(MyId, photoId, vote);
+	}
+
+	private void CastVote(string voterId, string photoId, bool vote)
+	{
+		if (_submissions.All(s => s.Id != photoId))
+			throw new PartyException("This photo doesn't exist");
+		var voters = _votes.TryGetValue(photoId, out var v) ? v : _votes[photoId] = [];
+		var changed = vote ? voters.TryAdd(voterId, DateTimeOffset.UtcNow) : voters.Remove(voterId);
+		if (changed)
+			ResultsChanged?.Invoke();
+	}
+
+	// Live results: the top 3 by total votes on their photos (at least one vote; ties: whose first photo came first),
+	// and a title for everyone else still in the party.
+	private PartyResults BuildResults()
+	{
+		int VotesOn(string photoId) => _votes.TryGetValue(photoId, out var v) ? v.Count : 0;
+
+		var photos = _submissions
+			.OrderBy(s => s.Time)
+			.Select(s => new ResultPhoto(s.Id, s.PlayerId, s.Quest, s.Photo, s.Time, VotesOn(s.Id),
+				_votes.TryGetValue(s.Id, out var v) && v.ContainsKey(MyId!)))
+			.ToList();
+
+		var ranked = _players
+			.Select(p => (Player: p, Votes: photos.Where(f => f.PlayerId == p.Id).Sum(f => f.Votes),
+				First: photos.FirstOrDefault(f => f.PlayerId == p.Id)?.Time ?? DateTimeOffset.MaxValue))
+			.OrderByDescending(p => p.Votes).ThenBy(p => p.First)
+			.ToList();
+		var top = ranked.Where(p => p.Votes > 0).Take(3).Select(p => p.Player.Id).ToList();
+
+		var stats = ranked.Where(p => !top.Contains(p.Player.Id)).Select(p => Stats(p.Player.Id)).ToList();
+		var titles = Titles.Assign(stats);
+
+		var players = ranked
+			.Select(p => new ResultPlayer(p.Player, p.Votes, top.IndexOf(p.Player.Id) + 1, titles.GetValueOrDefault(p.Player.Id)))
+			.ToList();
+		var host = _players.FirstOrDefault(p => p.IsHost);
+		var kept = host is not null && (host.Info.Packs.Log || host.Info.Packs.AllIn);
+		return new PartyResults(photos, players, kept);
+	}
+
+	private PlayerStats Stats(string playerId)
+	{
+		var own = _submissions.Where(s => s.PlayerId == playerId).OrderBy(s => s.Time).ToList();
+		var given = _votes.Values.Where(v => v.ContainsKey(playerId)).Select(v => v[playerId]).ToList();
+		return new PlayerStats(
+			playerId,
+			Photos: own.Count,
+			QuestsDone: own.Select(s => s.QuestTime).Distinct().Count(),
+			FirstPhoto: own.FirstOrDefault()?.Time,
+			LastPhoto: own.LastOrDefault()?.Time,
+			AverageSeconds: own.Count == 0 ? null : own.Average(s => (s.Time - s.QuestTime).TotalSeconds),
+			VotesGiven: given.Count,
+			VotesReachedAt: given.Count == 0 ? null : given.Max());
 	}
 
 	// --- Simulated players ---
@@ -216,6 +316,65 @@ public partial class FakePartyService : IPartyService
 
 		await Task.Delay(TimeSpan.FromSeconds(8), stop);
 		StartNow([]);
+
+#if DEBUG
+		// Debug builds only: the simulated host ends the party after 3 minutes, so the player's results can be tested.
+		await Task.Delay(TimeSpan.FromMinutes(3), stop);
+		EndNow();
+		await SimulateVotesAsync(stop);
+#endif
+	}
+
+	// After the party: the simulated players like photos now and then, over about 15 seconds.
+	private async Task SimulateVotesAsync(CancellationToken stop)
+	{
+		var voters = _players.Where(p => p.Id.StartsWith("sim")).ToList();
+		for (var i = 0; i < 10 && voters.Count > 0 && _submissions.Count > 0; i++)
+		{
+			await Task.Delay(TimeSpan.FromSeconds(1.5), stop);
+			var voter = voters[Random.Shared.Next(voters.Count)];
+			var photo = _submissions[Random.Shared.Next(_submissions.Count)];
+			CastVote(voter.Id, photo.Id, vote: true);
+		}
+	}
+
+	// When the party ends, each simulated player has sent 1 to 3 photos (the same sample picture) during it.
+	private void AddSimulatedPhotos()
+	{
+		var sample = SamplePhoto();
+		if (sample is null)
+			return;
+		var pool = QuestPool.For(_settings!, _start!.CustomQuests);
+		var length = _endedAt - _start.Time;
+		foreach (var player in _players.Where(p => p.Id.StartsWith("sim")))
+		{
+			for (var i = Random.Shared.Next(1, 4); i > 0; i--)
+			{
+				var time = _start.Time + length * Random.Shared.NextDouble();
+				var questTime = time - (time - _start.Time) * Random.Shared.NextDouble();
+				_submissions.Add(new Submission(NewId(), player.Id, pool[Random.Shared.Next(pool.Count)], sample, questTime, time));
+			}
+		}
+	}
+
+	// The simulated players' photo: the app's sample feed picture, copied once into the fake server's folder.
+	private string? SamplePhoto()
+	{
+#if ANDROID
+		var path = Path.Combine(Folder, "sample.png");
+		if (File.Exists(path))
+			return path;
+		var context = Android.App.Application.Context;
+		var id = context.Resources!.GetIdentifier("feed_photo_sample", "drawable", context.PackageName);
+		if (id == 0)
+			return null;
+		using var input = context.Resources.OpenRawResource(id);
+		using var output = File.Create(path);
+		input.CopyTo(output);
+		return path;
+#else
+		return null;
+#endif
 	}
 
 	private void Rename(string id, string name)
@@ -255,6 +414,14 @@ public partial class FakePartyService : IPartyService
 		PartyStarted?.Invoke();
 	}
 
+	private void EndNow()
+	{
+		_ended = true;
+		_endedAt = DateTimeOffset.UtcNow;
+		AddSimulatedPhotos();
+		PartyEnded?.Invoke();
+	}
+
 	private void Reset()
 	{
 		_simulation?.Cancel();
@@ -265,6 +432,8 @@ public partial class FakePartyService : IPartyService
 		_code = null;
 		_start = null;
 		_ended = false;
+		_submissions.Clear();
+		_votes.Clear();
 		_isHost = false;
 		MyId = null;
 	}

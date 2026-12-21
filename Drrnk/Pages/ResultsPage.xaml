@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 6: Party's End. Live results: every vote updates the podium. Mockup only: sample data, no network. -->
+<!-- Page 6: Party's End. Live results from the party server: every vote updates the podium. -->
 <ContentPage
     x:Class="Drrnk.Pages.ResultsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -23,6 +23,13 @@
                 <!-- Second place (110x141): crown and rank are part of the image -->
                 <Grid WidthRequest="110" HeightRequest="141" VerticalOptions="End">
                     <Image Source="podium_2nd.png" />
+                    <!-- Without a photo, the name's first letter -->
+                    <Border x:Name="CircleSecond" IsVisible="False" BackgroundColor="#8A6F5C" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 27" WidthRequest="54" HeightRequest="54"
+                            VerticalOptions="Start" Margin="0,34,0,0">
+                        <Label x:Name="InitialSecond" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
                     <Image x:Name="AvatarSecond" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
                            VerticalOptions="Start" Margin="0,33,0,0">
                         <Image.Clip>
@@ -35,6 +42,13 @@
                 <!-- First place (111x183): crown and rank are part of the image -->
                 <Grid WidthRequest="111" HeightRequest="183" VerticalOptions="End">
                     <Image Source="podium_1st.png" />
+                    <!-- Without a photo, the name's first letter -->
+                    <Border x:Name="CircleFirst" IsVisible="False" BackgroundColor="#8A6F5C" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 27" WidthRequest="54" HeightRequest="54"
+                            VerticalOptions="Start" Margin="0,54,0,0">
+                        <Label x:Name="InitialFirst" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
                     <Image x:Name="AvatarFirst" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
                            VerticalOptions="Start" Margin="0,53,0,0">
                         <Image.Clip>
@@ -47,6 +61,13 @@
                 <!-- Third place (110x141): crown and rank are part of the image -->
                 <Grid WidthRequest="110" HeightRequest="141" VerticalOptions="End">
                     <Image Source="podium_3rd.png" />
+                    <!-- Without a photo, the name's first letter -->
+                    <Border x:Name="CircleThird" IsVisible="False" BackgroundColor="#8A6F5C" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 27" WidthRequest="54" HeightRequest="54"
+                            VerticalOptions="Start" Margin="0,34,0,0">
+                        <Label x:Name="InitialThird" FontFamily="sans-serif" FontAttributes="Bold" FontSize="22" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
                     <Image x:Name="AvatarThird" WidthRequest="56" HeightRequest="56" Aspect="AspectFill"
                            VerticalOptions="Start" Margin="0,33,0,0">
                         <Image.Clip>
@@ -58,11 +79,14 @@
                 </Grid>
                 </HorizontalStackLayout>
 
-                <Label Text="⚠ This party is deleted 8 hours after it ends." FontSize="13" TextColor="#6B5444"
+                <Label x:Name="WarningLabel" Text="⚠ This party is deleted 8 hours after it ends." FontSize="13" TextColor="#6B5444"
                        HorizontalOptions="Center" />
+                <Label x:Name="EmptyLabel" IsVisible="False" Text="No photos were sent in this party." FontSize="15"
+                       TextColor="#2B2B2B" HorizontalOptions="Center" Margin="0,20,0,0" />
 
                 <!-- Photo feed: double-tap a photo or tap the heart to vote (one vote per photo, as many photos as you like).
-                     ⬇ saves the photo (free for everyone). -->
+                     ⬇ saves the photo to the gallery (free for everyone). Under each photo: the player, the quest,
+                     and their place (top 3) or title. -->
                 <VerticalStackLayout x:Name="Feed" Spacing="20">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="pages:FeedPhoto">
@@ -106,7 +130,8 @@
                                 </Grid>
                                 <Label Text="{Binding Player}" FontFamily="sans-serif" FontAttributes="Bold"
                                        FontSize="16" TextColor="#2B2B2B" Padding="2,4,0,0" />
-                                <Label Text="{Binding Title, StringFormat='&quot;{0}&quot;'}" FontSize="14" TextColor="#6B5444" Padding="2,0,0,0" />
+                                <Label Text="{Binding Quest}" FontSize="14" TextColor="#2B2B2B" Padding="2,0,0,0" />
+                                <Label Text="{Binding Subtitle}" FontSize="14" TextColor="#6B5444" Padding="2,0,0,0" />
                             </VerticalStackLayout>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
@@ -125,7 +150,7 @@
         <Border x:Name="SavedToast" Grid.RowSpan="2" Style="{StaticResource DarkCard}" StrokeShape="RoundRectangle 20"
                 Padding="18,10" Opacity="0" InputTransparent="True"
                 HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,60">
-            <Label Text="Photo saved ✓" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15" TextColor="White" />
+            <Label x:Name="ToastLabel" Text="Photo saved ✓" FontFamily="sans-serif" FontAttributes="Bold" FontSize="15" TextColor="White" />
         </Border>
     </Grid>
 </ContentPage>
