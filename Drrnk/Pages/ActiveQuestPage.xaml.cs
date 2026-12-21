@@ -1,59 +1,231 @@
+using Drrnk.Quests;
+using Drrnk.Server;
+
 namespace Drrnk.Pages;
 
+// The party is running. Every phone works out the quest times and its own quests from the start info the server sent
+// (start time, seed, custom quests), so nothing here needs the network except sending photos.
 public partial class ActiveQuestPage : ContentPage, IQueryAttributable
 {
-	// Mockup sample quests: general party tasks, drinking never required.
-	private const string SampleQuest = "Take a group photo where everyone makes their best surprised face.";
-	private const string SampleQuestAfterSkip = "Find someone wearing your favourite colour and take a photo together.";
+	private readonly IPartyService _party = Backend.Party;
+	private readonly QuestSchedule _schedule;
+	private readonly PlayerQuests _quests;
+	private readonly IDispatcherTimer _timer;
+
+	private bool _isHost;
+	private int _number = -1;       // the quest running now (0 = the first one, right at the start)
+	private bool _skipped;          // each player can skip one quest per party
+	private bool _done;             // the current quest was submitted
+	private string? _photo;         // the taken photo, in the app's temporary folder until it's submitted
+	private bool _busy;
+	private bool _stopped;          // the party ended or the player left
 
 	public ActiveQuestPage()
 	{
 		InitializeComponent();
-		QuestLabel.Text = SampleQuest;
-		// Party Time starts from the host's quest interval (fixed sample, it doesn't count down in the mockup).
-		PartyTimeLabel.Text = TimeSpan.FromMinutes(MockParty.Minutes(MockParty.Interval)).ToString(@"hh\:mm\:ss");
+		var party = _party.Current ?? throw new InvalidOperationException("No party");
+		var start = party.Start ?? throw new InvalidOperationException("The party hasn't started");
+
+		_schedule = new QuestSchedule(start.Time, party.Settings.Interval, start.Seed);
+		var pool = QuestPool.For(party.Settings, start.CustomQuests);
+		_quests = new PlayerQuests(pool, start.Seed, _party.MyId ?? "");
+
+		_timer = Dispatcher.CreateTimer();
+		_timer.Interval = TimeSpan.FromSeconds(1);
+		_timer.Tick += (_, _) => Tick();
+		Tick();
+
+		_ = QuestNotifications.ScheduleAsync(_schedule, _number);
+		_party.PartyEnded += OnPartyEnded;
 	}
 
 	// "role" is "host" (START PARTY in the lobby) or "player". The host ends the party, a player leaves it.
 	public void ApplyQueryAttributes(IDictionary<string, object> query)
 	{
-		var isHost = query.TryGetValue("role", out var role) && role as string == "host";
-		EndPartyButton.IsVisible = isHost;
-		LeavePartyButton.IsVisible = !isHost;
+		_isHost = query.TryGetValue("role", out var role) && role as string == "host";
+		EndPartyButton.IsVisible = _isHost;
+		LeavePartyButton.IsVisible = !_isHost;
 	}
 
-	// Each player can skip one quest per party. Display only.
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+		if (_stopped)
+			return;
+		Tick();
+		_timer.Start();
+	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		_timer.Stop();
+	}
+
+	// Every second: count down Party Time, and switch to the next quest when it arrives.
+	// The quest number comes from the clock, so it's right again after the phone was asleep.
+	private void Tick()
+	{
+		var now = DateTimeOffset.UtcNow;
+		var number = _schedule.NumberAt(now);
+		if (number != _number)
+			ShowQuest(number);
+
+		var left = _schedule.TimeOf(number + 1) - now;
+		PartyTimeLabel.Text = TimeSpan.FromSeconds(Math.Ceiling(Math.Max(0, left.TotalSeconds))).ToString(@"hh\:mm\:ss");
+	}
+
+	// After a skip, every later quest moves one place along the player's list, so the skipped quest never comes back.
+	private string CurrentQuest => _quests.Get(_number + (_skipped ? 1 : 0));
+
+	// A new quest arrived: a photo that wasn't submitted belongs to the old quest, so it's thrown away.
+	private void ShowQuest(int number)
+	{
+		_number = number;
+		_done = false;
+		DiscardPhoto();
+		QuestLabel.Text = CurrentQuest;
+		DoneLabel.IsVisible = false;
+		ShowSkip();
+	}
+
+	private void ShowSkip()
+	{
+		SkipLabel.IsVisible = !_done;
+		SkipLabel.Text = _skipped ? "No skips left" : "Skip quest (1 left)";
+		SkipLabel.TextDecorations = _skipped ? TextDecorations.None : TextDecorations.Underline;
+		SkipLabel.TextColor = Color.FromArgb(_skipped ? "#8A8A8A" : "#FF8A94");
+	}
+
+	// Swaps to the next quest in the player's list. Quest times don't change.
 	private void OnSkipTapped(object? sender, TappedEventArgs e)
 	{
-		QuestLabel.Text = SampleQuestAfterSkip;
-		SkipLabel.Text = "No skips left";
-		SkipLabel.TextDecorations = TextDecorations.None;
-		SkipLabel.TextColor = Color.FromArgb("#8A8A8A");
-		SkipLabel.GestureRecognizers.Clear();
+		if (_skipped || _done || _busy)
+			return;
+		_skipped = true;
+		DiscardPhoto();
+		QuestLabel.Text = CurrentQuest;
+		ShowSkip();
 	}
 
-	// The real camera comes in a later batch; here a placeholder picture stands in for the taken photo.
-	private void OnCameraTapped(object? sender, TappedEventArgs e) => ShowPhoto(true);
-
-	private void OnDiscardTapped(object? sender, TappedEventArgs e) => ShowPhoto(false);
-
-	private void OnSubmitTapped(object? sender, TappedEventArgs e)
+	private async void OnCameraTapped(object? sender, TappedEventArgs e)
 	{
-		PhotoPreview.IsVisible = false;
-		SkipLabel.IsVisible = false;
-		DoneLabel.IsVisible = true;
+		if (_done)
+			return;
+		var number = _number;
+		var taken = await Camera.TakePhotoAsync(Camera.QuestPhotoSize);
+		if (taken is null)
+			return;
+		// The next quest arrived while the camera was open: this photo was for the old one.
+		if (number != _number || _done)
+		{
+			Camera.Delete(taken);
+			return;
+		}
+		_photo = taken;
+		ShowPhoto();
 	}
 
-	private void ShowPhoto(bool taken)
+	// × throws the photo away so a new one can be taken.
+	private void OnDiscardTapped(object? sender, TappedEventArgs e) => DiscardPhoto();
+
+	private void DiscardPhoto()
 	{
-		CameraButton.IsVisible = !taken;
-		PhotoPreview.IsVisible = taken;
+		Camera.Delete(_photo);
+		_photo = null;
+		ShowPhoto();
 	}
 
-	// Mockup navigation only.
-	private async void OnEndPartyTapped(object? sender, TappedEventArgs e) =>
-		await Shell.Current.GoToAsync("results");
+	// A quest can only be submitted with a photo. Once the server has it, the phone's copy is deleted.
+	// If sending fails, the photo stays so it can be sent again.
+	private async void OnSubmitTapped(object? sender, TappedEventArgs e)
+	{
+		if (_photo is null || _busy)
+			return;
+		_busy = true;
+		SubmitButton.Opacity = 0.5;
+		var number = _number;
+		var quest = QuestLabel.Text;
+		try
+		{
+			await _party.SubmitPhotoAsync(quest, _photo);
+			Camera.Delete(_photo);
+			_photo = null;
+			LastQuestLabel.Text = $"Last quest ✓  {quest}";
+			LastQuestLabel.IsVisible = true;
+			// It was sent for this quest even if the next one arrived meanwhile; then the new quest is already showing.
+			if (number == _number)
+			{
+				_done = true;
+				DoneLabel.IsVisible = true;
+				ShowSkip();
+			}
+			ShowPhoto();
+		}
+		catch (PartyException ex)
+		{
+			await DisplayAlertAsync("Couldn't send the photo", ex.Message, "OK");
+		}
+		finally
+		{
+			_busy = false;
+			SubmitButton.Opacity = 1;
+		}
+	}
 
-	private async void OnLeaveTapped(object? sender, TappedEventArgs e) =>
+	private void ShowPhoto()
+	{
+		PhotoImage.Source = _photo;
+		CameraButton.IsVisible = _photo is null && !_done;
+		PhotoPreview.IsVisible = _photo is not null;
+	}
+
+	// Host: ends the party for everyone; voting opens. (Results still show sample data until P5.)
+	private async void OnEndPartyTapped(object? sender, TappedEventArgs e)
+	{
+		if (_busy)
+			return;
+		_busy = true;
+		try
+		{
+			await _party.EndPartyAsync(); // PartyEnded stops the quests
+			await Shell.Current.GoToAsync("results");
+		}
+		catch (PartyException ex)
+		{
+			await DisplayAlertAsync("Couldn't end the party", ex.Message, "OK");
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	// The party ended: no more quests. Players move to the results; the host gets there from End party.
+	private async void OnPartyEnded()
+	{
+		StopQuests();
+		if (!_isHost)
+			await Shell.Current.GoToAsync("results");
+	}
+
+	// Player: leaves the party. Players who leave early don't see the results.
+	private async void OnLeaveTapped(object? sender, TappedEventArgs e)
+	{
+		if (_busy)
+			return;
+		_busy = true;
+		StopQuests();
+		await _party.LeavePartyAsync();
 		await Shell.Current.GoToAsync("//home");
+	}
+
+	private void StopQuests()
+	{
+		_stopped = true;
+		_party.PartyEnded -= OnPartyEnded;
+		_timer.Stop();
+		DiscardPhoto();
+		QuestNotifications.CancelAll();
+	}
 }

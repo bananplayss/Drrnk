@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 5: Lobby. Mockup only: sample players, no network. -->
+<!-- Page 5: Lobby. Players and suggestions come from the (fake) party server and update live. -->
 <ContentPage
     x:Class="Drrnk.Pages.LobbyPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:Drrnk.Pages"
-    xmlns:local="clr-namespace:Drrnk"
+    xmlns:server="clr-namespace:Drrnk.Server"
     x:DataType="pages:LobbyPage"
     Shell.NavBarIsVisible="False"
     BackgroundColor="#E7CDB2">
@@ -65,6 +65,12 @@
                                    VerticalOptions="Center" />
                             <Image x:Name="SelfHostIcon" Source="icon_pack_gear.png" WidthRequest="18" HeightRequest="18"
                                    IsVisible="False" VerticalOptions="Center" />
+                            <Image x:Name="SelfDiceIcon" Source="icon_pack_dice.png" WidthRequest="18" HeightRequest="18"
+                                   IsVisible="False" VerticalOptions="Center" />
+                            <Image x:Name="SelfCrownIcon" Source="icon_pack_crown.png" WidthRequest="18" HeightRequest="18"
+                                   IsVisible="False" VerticalOptions="Center" />
+                            <Image x:Name="SelfLogIcon" Source="icon_pack_log.png" WidthRequest="18" HeightRequest="18"
+                                   IsVisible="False" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <Label x:Name="SelfParties" FontSize="13" TextColor="#B5B5B5" />
                     </VerticalStackLayout>
@@ -77,14 +83,19 @@
 
             <VerticalStackLayout x:Name="PlayerList" Spacing="8">
                 <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="pages:LobbyPlayer">
+                    <DataTemplate x:DataType="server:PartyPlayer">
                         <Border BackgroundColor="#B32F2F2F" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                                <Image Source="{Binding Avatar}" WidthRequest="48" HeightRequest="48" Aspect="AspectFill">
-                                    <Image.Clip>
-                                        <EllipseGeometry Center="24,24" RadiusX="23" RadiusY="23" />
-                                    </Image.Clip>
-                                </Image>
+                                <Grid WidthRequest="48" HeightRequest="48">
+                                    <Ellipse Fill="#B38A6A" />
+                                    <Label Text="{Binding Initial}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="20"
+                                           TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    <Image Source="{Binding Photo}" IsVisible="{Binding HasPhoto}" Aspect="AspectFill">
+                                        <Image.Clip>
+                                            <EllipseGeometry Center="24,24" RadiusX="23" RadiusY="23" />
+                                        </Image.Clip>
+                                    </Image>
+                                </Grid>
                                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                     <HorizontalStackLayout Spacing="6">
                                         <Label Text="{Binding Name}" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16"
@@ -119,10 +130,6 @@
             <Label x:Name="WaitingLabel" Text="Waiting for the host to start…" IsVisible="False"
                    FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
                    HorizontalOptions="Center" Margin="0,24">
-                <!-- Mockup shortcut: tap to open the player view of Active quest -->
-                <Label.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnWaitingTapped" />
-                </Label.GestureRecognizers>
                 <Label.Shadow>
                     <Shadow Brush="#80000000" Offset="0,2" Radius="4" />
                 </Label.Shadow>
@@ -166,7 +173,7 @@
                                 TextChanged="OnSuggestTextChanged" />
                     </Border>
                     <Label x:Name="SuggestStatus" IsVisible="False" FontSize="14" HorizontalOptions="Center" />
-                    <Border BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22" HeightRequest="46">
+                    <Border x:Name="SendSuggestionButton" BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22" HeightRequest="46">
                         <Label Text="Send to host" FontFamily="sans-serif" FontAttributes="Bold" FontSize="17" TextColor="White"
                                HorizontalOptions="Center" VerticalOptions="Center" />
                         <Border.GestureRecognizers>
@@ -204,7 +211,7 @@
                     <ScrollView MaximumHeightRequest="360">
                         <VerticalStackLayout x:Name="SuggestionList" Spacing="8">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:QuestSuggestion">
+                                <DataTemplate x:DataType="server:QuestSuggestion">
                                     <Border Style="{StaticResource DarkInput}" Padding="12,10">
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
                                             <Grid WidthRequest="40" HeightRequest="40" VerticalOptions="Start">

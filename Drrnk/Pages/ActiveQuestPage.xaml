@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Page 3: Active quest. Mockup only: no camera, no running timers, no network. -->
+<!-- Page 3: Active quest. Party Time counts down to the next quest; the quest engine is in Quests/. -->
 <ContentPage
     x:Class="Drrnk.Pages.ActiveQuestPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -47,11 +47,11 @@
                     </Image.GestureRecognizers>
                 </Image>
 
-                <!-- Taken photo (simulated with the placeholder art): × discards it, Submit sends it -->
+                <!-- Taken photo: × discards it, Submit sends it -->
                 <VerticalStackLayout x:Name="PhotoPreview" IsVisible="False" Spacing="12">
                     <Grid HeightRequest="220">
                         <Border StrokeThickness="0" StrokeShape="RoundRectangle 14">
-                            <Image Source="quest_banner.png" Aspect="AspectFill" />
+                            <Image x:Name="PhotoImage" Aspect="AspectFill" />
                         </Border>
                         <Border BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 18"
                                 WidthRequest="36" HeightRequest="36" Margin="10"
@@ -62,7 +62,7 @@
                             </Border.GestureRecognizers>
                         </Border>
                     </Grid>
-                    <Border BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                    <Border x:Name="SubmitButton" BackgroundColor="#2FBF71" StrokeThickness="0" StrokeShape="RoundRectangle 22"
                             HeightRequest="48" WidthRequest="200" HorizontalOptions="Center">
                         <Label Text="Submit" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White"
                                HorizontalOptions="Center" VerticalOptions="Center" />
@@ -79,8 +79,9 @@
                     </Label.Shadow>
                 </Label>
 
-                <!-- Reconnecting only needs the current and the last quest -->
-                <Label Text="Last quest ✓  Take a selfie with the host" FontSize="14" TextColor="#5A4A3C" HorizontalOptions="Center" />
+                <!-- The last quest this player completed (reconnecting only needs the current and the last quest) -->
+                <Label x:Name="LastQuestLabel" IsVisible="False" FontSize="14" TextColor="#5A4A3C"
+                       HorizontalOptions="Center" HorizontalTextAlignment="Center" />
             </VerticalStackLayout>
         </ScrollView>
 

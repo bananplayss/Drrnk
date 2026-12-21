@@ -21,6 +21,26 @@
                 <!-- "Party's Bundles" title (254x36) -->
                 <Image Source="title_bundles.png" WidthRequest="254" HeightRequest="36" Margin="0,40,0,20" />
             </CollectionView.Header>
+            <CollectionView.Footer>
+                <!-- Debug builds only (shown from code with #if DEBUG): pretend to own packs, to test icons and locks -->
+                <Border x:Name="DebugPanel" IsVisible="False" Style="{StaticResource DarkCard}" Margin="0,24,0,32">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Debug: pretend to own" FontFamily="sans-serif" FontAttributes="Bold" FontSize="16" TextColor="White" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="VIP Pack" FontSize="15" TextColor="White" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" x:Name="DebugVip" OnColor="#7FE3A9" Toggled="OnDebugToggled" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Party Log" FontSize="15" TextColor="White" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" x:Name="DebugLog" OnColor="#7FE3A9" Toggled="OnDebugToggled" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="All-in + Custom Slots" FontSize="15" TextColor="White" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" x:Name="DebugAllIn" OnColor="#7FE3A9" Toggled="OnDebugToggled" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </CollectionView.Footer>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="pages:ShopPack">
                     <VerticalStackLayout Spacing="6" HorizontalOptions="Center">

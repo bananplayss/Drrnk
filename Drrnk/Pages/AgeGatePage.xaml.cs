@@ -10,15 +10,14 @@ public partial class AgeGatePage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		// Mockup: the answer is kept in memory only, so the gate shows at every app start.
-		// Prototype phase: saved with Preferences, so it shows only on first launch.
-		if (MockProfile.AgeConfirmed)
+		// The answer is saved on the phone, so the gate shows only on first launch.
+		if (Profile.AgeConfirmed)
 			await Shell.Current.GoToAsync("//home");
 	}
 
 	private async void OnAdultTapped(object? sender, TappedEventArgs e)
 	{
-		MockProfile.AgeConfirmed = true;
+		Profile.AgeConfirmed = true;
 		await Shell.Current.GoToAsync("//home");
 	}
 

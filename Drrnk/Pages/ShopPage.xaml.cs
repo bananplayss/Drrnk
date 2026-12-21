@@ -6,7 +6,7 @@ public record ShopPack(string Name, string Icon, string Price, string[] Includes
 public partial class ShopPage : ContentPage
 {
 	// Prices are placeholders from the mockup. Unlimited players is free for everyone, so it is not a pack.
-	private static readonly ShopPack[] Packs =
+	private static readonly ShopPack[] AllPacks =
 	[
 		new("VIP Pack", "icon_pack_crown.png", "$4.99",
 		[
@@ -28,7 +28,22 @@ public partial class ShopPage : ContentPage
 	public ShopPage()
 	{
 		InitializeComponent();
-		PackList.ItemsSource = Packs;
+		PackList.ItemsSource = AllPacks;
+#if DEBUG
+		var owned = Drrnk.Packs.Owned;
+		DebugVip.IsToggled = owned.Vip;
+		DebugLog.IsToggled = owned.Log;
+		DebugAllIn.IsToggled = owned.AllIn;
+		DebugPanel.IsVisible = true;
+#endif
+	}
+
+	// Debug builds only: the switches are saved and apply to locks and lobby icons right away.
+	private void OnDebugToggled(object? sender, ToggledEventArgs e)
+	{
+#if DEBUG
+		Drrnk.Packs.SetDebugOwned(new Server.OwnedPacks(DebugVip.IsToggled, DebugLog.IsToggled, DebugAllIn.IsToggled));
+#endif
 	}
 
 	private void OnPackTapped(object? sender, TappedEventArgs e)

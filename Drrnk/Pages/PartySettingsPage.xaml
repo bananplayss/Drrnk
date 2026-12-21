@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Party settings (host only). No design exists; it reuses existing styles. Mockup only: kept in memory. -->
+<!-- Party settings (host only). No design exists; it reuses existing styles. Kept in memory until the party is created. -->
 <ContentPage
     x:Class="Drrnk.Pages.PartySettingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:Drrnk"
+    xmlns:local="clr-namespace:Drrnk.Server"
     Shell.NavBarIsVisible="False"
     BackgroundColor="#E7CDB2">
 
@@ -64,15 +64,24 @@
                             </Border>
                         </Grid>
                         <Label x:Name="IntervalHint" FontSize="14" TextColor="#D8CFC7" />
+                        <!-- Debug builds only (shown from code): a quest about every minute, for testing -->
+                        <Grid x:Name="TestIntervalRow" IsVisible="False" ColumnDefinitions="*,Auto">
+                            <Label Text="Debug: a quest every minute" FontSize="14" TextColor="#FFD28A" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" x:Name="TestIntervalSwitch" OnColor="#FFD28A" Toggled="OnTestIntervalToggled" />
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Quest suggestions -->
+                <!-- Quest suggestions: need All-in (accepted ones become custom quests); without it a tap opens the Shop -->
                 <Border Style="{StaticResource DarkCard}" Padding="16,14">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSuggestionsCardTapped" />
+                    </Border.GestureRecognizers>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <VerticalStackLayout Spacing="4" VerticalOptions="Center">
                             <Label Text="Allow quest suggestions" FontFamily="sans-serif" FontAttributes="Bold" FontSize="18" TextColor="White" />
                             <Label Text="Players can send you quest ideas from the lobby." FontSize="14" TextColor="#D8CFC7" />
+                            <Label x:Name="SuggestionsLock" Text="🔒 Needs the All-in pack" FontSize="14" TextColor="#FFD28A" />
                         </VerticalStackLayout>
                         <Switch Grid.Column="1" x:Name="SuggestionsSwitch" OnColor="#7FE3A9"
                                 VerticalOptions="Center" Toggled="OnSuggestionsToggled" />

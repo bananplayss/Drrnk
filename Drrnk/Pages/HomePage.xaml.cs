@@ -10,9 +10,9 @@ public partial class HomePage : ContentPage
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		AvatarInitial.Text = MockProfile.Initial(MockProfile.Name);
-		AvatarImage.Source = MockProfile.Photo;
-		AvatarImage.IsVisible = MockProfile.Photo is not null;
+		AvatarInitial.Text = Profile.Initial(Profile.Name);
+		AvatarImage.Source = Profile.Photo;
+		AvatarImage.IsVisible = Profile.Photo is not null;
 	}
 
 	// Mockup navigation only.

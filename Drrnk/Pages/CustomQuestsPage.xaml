@@ -32,8 +32,8 @@
                     </Label.Shadow>
                 </Label>
 
-                <!-- Lock banner: the editor needs the All-in + Custom Slots pack. In the mockup it still works. -->
-                <Border Style="{StaticResource DarkCard}">
+                <!-- Lock banner, hidden for All-in owners. Without the pack the list is read-only and Add opens the Shop. -->
+                <Border x:Name="LockBanner" Style="{StaticResource DarkCard}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <Label Text="🔒 Custom quests need the All-in + Custom Slots pack." FontSize="14" TextColor="White"
                                VerticalOptions="Center" />

@@ -1,32 +1,44 @@
+using Drrnk.Server;
+
 namespace Drrnk.Pages;
 
 public partial class ProfilePage : ContentPage
 {
-	// Mockup stand-ins for taken photos: each "take photo" uses the next sample avatar.
-	private static readonly string[] SamplePhotos = ["avatar_1.png", "avatar_2.png", "avatar_3.png"];
-	private int _nextSample;
-
+	// The photo shown here: the saved one, a newly taken one (still in the temporary folder), or null.
+	// It's only saved when the player taps Save.
 	private string? _photo;
 
 	public ProfilePage()
 	{
 		InitializeComponent();
-		NameEntry.Text = MockProfile.Name;
-		_photo = MockProfile.Photo;
+		NameEntry.Text = Profile.Name;
+		_photo = Profile.Photo;
 		ShowPhoto();
 	}
 
-	// Camera only (no gallery). The mockup has no camera access yet.
-	private void OnTakePhotoTapped(object? sender, TappedEventArgs e)
+	// Camera only (no gallery).
+	private async void OnTakePhotoTapped(object? sender, TappedEventArgs e)
 	{
-		_photo = SamplePhotos[_nextSample++ % SamplePhotos.Length];
+		var taken = await Camera.TakePhotoAsync(Camera.ProfilePhotoSize);
+		if (taken is null)
+			return;
+		DiscardNewPhoto();
+		_photo = taken;
 		ShowPhoto();
 	}
 
 	private void OnRemovePhotoTapped(object? sender, TappedEventArgs e)
 	{
+		DiscardNewPhoto();
 		_photo = null;
 		ShowPhoto();
+	}
+
+	// Deletes a photo taken on this screen that hasn't been saved.
+	private void DiscardNewPhoto()
+	{
+		if (_photo != Profile.Photo)
+			Camera.Delete(_photo);
 	}
 
 	private void ShowPhoto()
@@ -35,33 +47,57 @@ public partial class ProfilePage : ContentPage
 		PhotoImage.Source = _photo;
 		PhotoImage.IsVisible = hasPhoto;
 		RemovePhotoButton.IsVisible = hasPhoto;
-		InitialLabel.Text = MockProfile.Initial(NameEntry.Text ?? "");
+		InitialLabel.Text = Profile.Initial(NameEntry.Text ?? "");
 	}
 
 	private void OnNameChanged(object? sender, TextChangedEventArgs e)
 	{
 		NameError.IsVisible = false;
 		if (_photo is null)
-			InitialLabel.Text = MockProfile.Initial(e.NewTextValue ?? "");
+			InitialLabel.Text = Profile.Initial(e.NewTextValue ?? "");
 	}
 
 	// Name: 2 to 16 characters, emoji allowed (an emoji counts as one character).
 	private async void OnSaveTapped(object? sender, TappedEventArgs e)
 	{
 		var name = (NameEntry.Text ?? "").Trim();
-		var length = MockProfile.VisibleLength(name);
-		if (length < MockProfile.MinNameLength || length > MockProfile.MaxNameLength)
+		var length = Profile.VisibleLength(name);
+		if (length < Profile.MinNameLength || length > Profile.MaxNameLength)
 		{
 			NameError.Text = length == 0
 				? "Please enter a name"
-				: $"Use {MockProfile.MinNameLength} to {MockProfile.MaxNameLength} characters";
+				: $"Use {Profile.MinNameLength} to {Profile.MaxNameLength} characters";
 			NameError.IsVisible = true;
 			return;
 		}
 
-		MockProfile.Name = name;
-		MockProfile.Photo = _photo;
+		Profile.Name = name;
+		Profile.SetPhoto(_photo);
+		_photo = Profile.Photo;
+
+		// In a party, everyone sees the change right away.
+		if (Backend.Party.Current is not null)
+		{
+			try
+			{
+				await Backend.Party.UpdateProfileAsync(Profile.Info);
+			}
+			catch (PartyException ex)
+			{
+				NameError.Text = ex.Message;
+				NameError.IsVisible = true;
+				return;
+			}
+		}
 		await Shell.Current.GoToAsync("..");
+	}
+
+	// Leaving without Save (← or Android back) throws away a newly taken photo.
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		DiscardNewPhoto();
+		_photo = Profile.Photo;
 	}
 
 	private async void OnBackTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("..");

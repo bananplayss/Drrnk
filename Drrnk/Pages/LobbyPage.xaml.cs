@@ -1,57 +1,95 @@
+using Drrnk.Server;
+
 namespace Drrnk.Pages;
 
-// One row in the lobby's player list (mockup sample data).
-// Icons: gear = host; dice = All-in (it includes the other two, so only the dice shows); crown = VIP Pack; book = Party Log.
-public record LobbyPlayer(string Name, string Avatar, int Parties, bool Vip = false, bool Log = false, bool AllIn = false)
+// The lobby shows the party from the server and updates live: players joining, leaving or changing their profile,
+// and (for the host) quest suggestions. When the party starts, everyone moves to the quest screen.
+public partial class LobbyPage : ContentPage
 {
-	public bool IsHost { get; init; }
-	public bool ShowVip => Vip && !AllIn;
-	public bool ShowLog => Log && !AllIn;
-	public string PartiesText => MockProfile.PartiesText(Parties);
-}
-
-public partial class LobbyPage : ContentPage, IQueryAttributable
-{
-	// Mockup sample data: no network yet.
-	private const string SampleCode = "12345";
-
-	private static readonly LobbyPlayer[] SamplePlayers =
-	[
-		new("Sophia", "avatar_1.png", 12, Vip: true),
-		new("Ethan", "avatar_2.png", 3, AllIn: true),
-		new("Olivia", "avatar_3.png", 0, Log: true),
-		new("Mia", "avatar_1.png", 7, Vip: true, Log: true),
-		new("Liam", "avatar_2.png", 1),
-		new("Emma", "avatar_3.png", 25),
-	];
-
-	private bool _isHost;
+	private readonly IPartyService _party = Backend.Party;
+	private bool _busy;
+	private bool _visible;
+	private bool _startPending;
 
 	public LobbyPage()
 	{
 		InitializeComponent();
-		CodeLabel.Text = string.Join("  ", SampleCode.ToCharArray());
-		BindableLayout.SetItemsSource(SuggestionList, MockQuests.Suggestions);
+		var code = _party.Current?.Code ?? "";
+		CodeLabel.Text = string.Join("  ", code.ToCharArray());
+
+		// Listen while the lobby exists, also while the player is editing their profile on top of it.
+		_party.PlayersChanged += ShowPlayers;
+		_party.SuggestionsChanged += ShowSuggestions;
+		_party.PartyStarted += OnPartyStarted;
 	}
 
-	// "role" is "host" (from Party setup) or "player" (from Join). Only the host can start the party.
-	public void ApplyQueryAttributes(IDictionary<string, object> query)
+	private void StopListening()
 	{
-		var isHost = query.TryGetValue("role", out var role) && role as string == "host";
-		_isHost = isHost;
-		StartButton.IsVisible = isHost;
-		WaitingLabel.IsVisible = !isHost;
-		SuggestButton.IsVisible = !isHost && MockParty.AllowSuggestions;
-		SuggestionsButton.IsVisible = isHost && MockParty.AllowSuggestions;
-		SelfHostIcon.IsVisible = isHost;
-
-		// Mockup: when you join as a player, the first sample player is the host.
-		var players = isHost ? SamplePlayers : [SamplePlayers[0] with { IsHost = true }, .. SamplePlayers[1..]];
-		BindableLayout.SetItemsSource(PlayerList, players);
-		RefreshSuggestions();
+		_party.PlayersChanged -= ShowPlayers;
+		_party.SuggestionsChanged -= ShowSuggestions;
+		_party.PartyStarted -= OnPartyStarted;
 	}
 
-	// Host: review the players' suggestions. They only arrive while the party is in the lobby.
+	private PartyPlayer? Me => _party.Current?.Players.FirstOrDefault(p => p.Id == _party.MyId);
+	private bool IsHost => Me?.IsHost == true;
+
+	// The party started while the player was on the profile screen: move on once the lobby is fully back
+	// (navigating from OnAppearing, while the page is still animating in, gets ignored).
+	protected override async void OnNavigatedTo(NavigatedToEventArgs args)
+	{
+		base.OnNavigatedTo(args);
+		if (_startPending)
+			await GoToQuest();
+	}
+
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+		_visible = true;
+		var allowSuggestions = _party.Current?.Settings.AllowSuggestions == true;
+		StartButton.IsVisible = IsHost;
+		WaitingLabel.IsVisible = !IsHost;
+		SuggestButton.IsVisible = !IsHost && allowSuggestions;
+		SuggestionsButton.IsVisible = IsHost && allowSuggestions;
+		ShowPlayers();
+		ShowSuggestions();
+	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		_visible = false;
+	}
+
+	// Your own row on top, everyone else below.
+	private void ShowPlayers()
+	{
+		if (_party.Current is not { } party || Me is not { } me)
+			return;
+
+		SelfName.Text = me.Info.Name == "" ? "You" : $"{me.Info.Name} (you)";
+		SelfInitial.Text = me.Initial;
+		SelfPhoto.Source = me.Photo;
+		SelfPhoto.IsVisible = me.HasPhoto;
+		SelfParties.Text = me.PartiesText;
+		SelfHostIcon.IsVisible = me.IsHost;
+		SelfDiceIcon.IsVisible = me.AllIn;
+		SelfCrownIcon.IsVisible = me.ShowVip;
+		SelfLogIcon.IsVisible = me.ShowLog;
+
+		BindableLayout.SetItemsSource(PlayerList, party.Players.Where(p => p.Id != me.Id).ToList());
+	}
+
+	// --- Host: review suggestions. They only arrive while the party is in the lobby. ---
+
+	private void ShowSuggestions()
+	{
+		var suggestions = _party.Suggestions;
+		BindableLayout.SetItemsSource(SuggestionList, suggestions);
+		SuggestionsButtonLabel.Text = suggestions.Count == 0 ? "💡 Suggestions" : $"💡 Suggestions ({suggestions.Count})";
+		NoSuggestionsLabel.IsVisible = suggestions.Count == 0;
+	}
+
 	private void OnSuggestionsTapped(object? sender, TappedEventArgs e)
 	{
 		SuggestionsError.IsVisible = false;
@@ -61,34 +99,53 @@ public partial class LobbyPage : ContentPage, IQueryAttributable
 	private void OnCloseSuggestionsTapped(object? sender, TappedEventArgs e) => SuggestionsOverlay.IsVisible = false;
 
 	// ✓ saves the quest to the host's custom quests. It's used in this party only if "Use custom quests" is on.
-	private void OnAcceptTapped(object? sender, TappedEventArgs e)
+	private async void OnAcceptTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is not QuestSuggestion suggestion)
 			return;
-		if (MockQuests.CustomQuests.Count >= MockQuests.MaxCustomQuests)
+		if (CustomQuests.All.Count >= CustomQuests.MaxCount)
 		{
-			SuggestionsError.Text = $"You can have up to {MockQuests.MaxCustomQuests} custom quests";
-			SuggestionsError.IsVisible = true;
+			ShowSuggestionsError($"You can have up to {CustomQuests.MaxCount} custom quests");
 			return;
 		}
-		MockQuests.Suggestions.Remove(suggestion);
-		MockQuests.CustomQuests.Insert(0, suggestion.Text);
-		RefreshSuggestions();
+		if (await RemoveSuggestion(suggestion))
+			CustomQuests.All.Insert(0, suggestion.Text);
 	}
 
-	private void OnDeclineTapped(object? sender, TappedEventArgs e)
+	private async void OnDeclineTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is QuestSuggestion suggestion)
-			MockQuests.Suggestions.Remove(suggestion);
-		RefreshSuggestions();
+			await RemoveSuggestion(suggestion);
 	}
 
-	private void RefreshSuggestions()
+	private async Task<bool> RemoveSuggestion(QuestSuggestion suggestion)
 	{
-		var count = MockQuests.Suggestions.Count;
-		SuggestionsButtonLabel.Text = count == 0 ? "💡 Suggestions" : $"💡 Suggestions ({count})";
-		NoSuggestionsLabel.IsVisible = count == 0;
+		if (_busy)
+			return false;
+		_busy = true;
+		try
+		{
+			await _party.RemoveSuggestionAsync(suggestion.Id);
+			return true;
+		}
+		catch (PartyException ex)
+		{
+			ShowSuggestionsError(ex.Message);
+			return false;
+		}
+		finally
+		{
+			_busy = false;
+		}
 	}
+
+	private void ShowSuggestionsError(string message)
+	{
+		SuggestionsError.Text = message;
+		SuggestionsError.IsVisible = true;
+	}
+
+	// --- Players: suggest a quest, one at a time ---
 
 	private void OnSuggestTapped(object? sender, TappedEventArgs e)
 	{
@@ -99,21 +156,35 @@ public partial class LobbyPage : ContentPage, IQueryAttributable
 
 	private void OnSuggestTextChanged(object? sender, TextChangedEventArgs e) => SuggestStatus.IsVisible = false;
 
-	// One suggestion at a time; the sheet stays open so the next one can be written.
-	// Mockup: it lands in the in-memory list the host reviews in the lobby (💡 Suggestions).
-	private void OnSendSuggestionTapped(object? sender, TappedEventArgs e)
+	// The sheet stays open so the next one can be written.
+	private async void OnSendSuggestionTapped(object? sender, TappedEventArgs e)
 	{
+		if (_busy)
+			return;
 		var text = (SuggestEditor.Text ?? "").Trim();
-		if (MockQuests.Validate(text) is { } error)
+		if (CustomQuests.Validate(text) is { } error)
 		{
 			ShowSuggestStatus(error, "#FF8A94");
 			return;
 		}
 
-		var name = string.IsNullOrEmpty(MockProfile.Name) ? "A player" : MockProfile.Name;
-		MockQuests.Suggestions.Add(new QuestSuggestion(name, MockProfile.Photo, text));
-		SuggestEditor.Text = "";
-		ShowSuggestStatus("Sent to the host ✓", "#7FE3A9");
+		_busy = true;
+		SendSuggestionButton.Opacity = 0.5;
+		try
+		{
+			await _party.SendSuggestionAsync(text);
+			SuggestEditor.Text = "";
+			ShowSuggestStatus("Sent to the host ✓", "#7FE3A9");
+		}
+		catch (PartyException ex)
+		{
+			ShowSuggestStatus(ex.Message, "#FF8A94");
+		}
+		finally
+		{
+			_busy = false;
+			SendSuggestionButton.Opacity = 1;
+		}
 	}
 
 	private void ShowSuggestStatus(string message, string color)
@@ -129,55 +200,82 @@ public partial class LobbyPage : ContentPage, IQueryAttributable
 		SuggestOverlay.IsVisible = false;
 	}
 
+	// --- Starting and leaving ---
+
+	private async void OnStartPartyTapped(object? sender, TappedEventArgs e)
+	{
+		if (_busy)
+			return;
+		_busy = true;
+		StartButton.Opacity = 0.5;
+		try
+		{
+			// Players' phones pick quests from the host's custom quests too, so they go with the start.
+			var custom = _party.Current?.Settings.UseCustomQuests == true ? CustomQuests.All.ToList() : [];
+			await _party.StartPartyAsync(custom); // PartyStarted moves everyone on
+		}
+		catch (PartyException ex)
+		{
+			await DisplayAlertAsync("Couldn't start", ex.Message, "OK");
+		}
+		finally
+		{
+			_busy = false;
+			StartButton.Opacity = 1;
+		}
+	}
+
+	// Starting the party counts as one more party played, for the host and the players.
+	private async void OnPartyStarted()
+	{
+		Profile.Parties++;
+		_startPending = true;
+		if (_visible)
+			await GoToQuest();
+	}
+
+	private async Task GoToQuest()
+	{
+		_startPending = false;
+		StopListening();
+		var role = IsHost ? "host" : "player";
+		await Shell.Current.GoToAsync("quest", new Dictionary<string, object> { ["role"] = role });
+	}
+
+	private async void OnLeaveTapped(object? sender, TappedEventArgs e) => await Leave();
+
+	private async Task Leave()
+	{
+		if (_busy)
+			return;
+		_busy = true;
+		StopListening();
+		await _party.LeavePartyAsync();
+		await Shell.Current.GoToAsync("//home");
+	}
+
+	// Android back closes an open sheet first; otherwise it leaves the party, like "Leave party".
 	protected override bool OnBackButtonPressed()
 	{
-		// Android back closes an open sheet first.
 		if (SuggestOverlay.IsVisible || SuggestionsOverlay.IsVisible)
 		{
 			SuggestOverlay.IsVisible = false;
 			SuggestionsOverlay.IsVisible = false;
 			return true;
 		}
-		return base.OnBackButtonPressed();
-	}
-
-	// Your own row reflects your profile; it refreshes when you come back from editing it.
-	protected override void OnAppearing()
-	{
-		base.OnAppearing();
-		var name = MockProfile.Name;
-		SelfName.Text = string.IsNullOrEmpty(name) ? "You" : $"{name} (you)";
-		SelfInitial.Text = MockProfile.Initial(name);
-		SelfPhoto.Source = MockProfile.Photo;
-		SelfPhoto.IsVisible = MockProfile.Photo is not null;
-		SelfParties.Text = MockProfile.PartiesText(MockProfile.Parties);
+		_ = Leave();
+		return true;
 	}
 
 	private async void OnSelfTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync("profile");
 
 	private async void OnCodeTapped(object? sender, TappedEventArgs e)
 	{
-		await Clipboard.Default.SetTextAsync(SampleCode);
+		if (_party.Current is not { } party)
+			return;
+		await Clipboard.Default.SetTextAsync(party.Code);
 		CopiedLabel.Opacity = 1;
 		await Task.Delay(1500);
 		await CopiedLabel.FadeToAsync(0, 300);
 	}
-
-	// Mockup navigation only. Starting the party ends suggestions and counts as one more party played.
-	private async void OnStartPartyTapped(object? sender, TappedEventArgs e)
-	{
-		MockProfile.Parties++;
-		await Shell.Current.GoToAsync("quest", new Dictionary<string, object> { ["role"] = "host" });
-	}
-
-	// Mockup shortcut so the player view can be tested: tapping the waiting message acts as if the host started.
-	// Remove when real networking arrives.
-	private async void OnWaitingTapped(object? sender, TappedEventArgs e)
-	{
-		MockProfile.Parties++;
-		await Shell.Current.GoToAsync("quest", new Dictionary<string, object> { ["role"] = "player" });
-	}
-
-	private async void OnLeaveTapped(object? sender, TappedEventArgs e) =>
-		await Shell.Current.GoToAsync("//home");
 }

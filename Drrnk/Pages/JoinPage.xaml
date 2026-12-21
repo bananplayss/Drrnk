@@ -41,6 +41,9 @@
                     TextChanged="OnCodeTextChanged" />
             </Grid>
 
+            <Label x:Name="JoinError" IsVisible="False" FontSize="15" FontAttributes="Bold" TextColor="#D93A48"
+                   HorizontalOptions="Center" />
+
             <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
                 <!-- Setting tile (161x160): the player's name and photo -->
                 <Image Source="tile_setting.png" WidthRequest="150" HeightRequest="149">
@@ -50,7 +53,7 @@
                 </Image>
 
                 <!-- Join tile (161x160) -->
-                <Image Source="tile_join_party.png" WidthRequest="150" HeightRequest="149">
+                <Image x:Name="JoinButton" Source="tile_join_party.png" WidthRequest="150" HeightRequest="149">
                     <Image.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnJoinTapped" />
                     </Image.GestureRecognizers>
